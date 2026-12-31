@@ -25,6 +25,57 @@ let thinking = false;
 let watching = false;
 let watchGeneration = 0;
 let pendingAnimation = null;
+const uiDefaults={theme:"light",boardTheme:"classic",orientation:"white",coordinates:true,legalHints:true,animations:true,animationSpeed:"normal",watchDelay:"500"};
+let uiPreferences={...uiDefaults};
+function loadUiPreferences(){
+  try{uiPreferences={...uiDefaults,...JSON.parse(localStorage.getItem("rlchess-cloud-ui")||"{}")};}
+  catch{uiPreferences={...uiDefaults};}
+}
+function saveUiPreferences(){
+  try{localStorage.setItem("rlchess-cloud-ui",JSON.stringify(uiPreferences));}catch{}
+}
+function getPUCT(){
+  const value=Number(document.getElementById("cpuct").value);
+  return Number.isFinite(value)?Math.min(4,Math.max(.5,value)):1.5;
+}
+function applyUiPreferences(){
+  document.body.dataset.theme=uiPreferences.theme;
+  document.body.dataset.boardTheme=uiPreferences.boardTheme;
+  boardEl.classList.toggle("hide-coordinates",!uiPreferences.coordinates);
+  boardEl.classList.toggle("hide-legal-hints",!uiPreferences.legalHints);
+  document.getElementById("theme-toggle").textContent=uiPreferences.theme==="light"?"Dark mode":"Light mode";
+  document.getElementById("board-theme").value=uiPreferences.boardTheme;
+  document.getElementById("board-orientation").value=uiPreferences.orientation;
+  document.getElementById("show-coordinates").checked=uiPreferences.coordinates;
+  document.getElementById("show-legal-hints").checked=uiPreferences.legalHints;
+  document.getElementById("move-animations").checked=uiPreferences.animations;
+  document.getElementById("animation-speed").value=uiPreferences.animationSpeed;
+  document.getElementById("watch-delay").value=uiPreferences.watchDelay;
+}
+function bindUiPreferences(){
+  document.getElementById("theme-toggle").addEventListener("click",()=>{
+    uiPreferences.theme=uiPreferences.theme==="light"?"dark":"light";
+    saveUiPreferences();applyUiPreferences();
+  });
+  const controls={
+    "board-theme":"boardTheme","board-orientation":"orientation",
+    "show-coordinates":"coordinates","show-legal-hints":"legalHints",
+    "move-animations":"animations","animation-speed":"animationSpeed","watch-delay":"watchDelay"
+  };
+  for(const [id,key] of Object.entries(controls)){
+    document.getElementById(id).addEventListener("change",event=>{
+      uiPreferences[key]=event.target.type==="checkbox"?event.target.checked:event.target.value;
+      saveUiPreferences();applyUiPreferences();render();
+    });
+  }
+  const updateSearchValues=()=>{
+    document.getElementById("simulations-value").textContent=document.getElementById("simulations").value;
+    document.getElementById("cpuct-value").textContent=Number(document.getElementById("cpuct").value).toFixed(1);
+  };
+  document.getElementById("simulations").addEventListener("input",updateSearchValues);
+  document.getElementById("cpuct").addEventListener("input",updateSearchValues);
+  updateSearchValues();
+}
 
 if (window.ort) {
   ort.env.wasm.numThreads = 1;
@@ -116,7 +167,7 @@ function expand(node, logits) {
   node.expanded = true;
 }
 
-function selectChild(node, cPuct = 1.5) {
+function selectChild(node, cPuct = getPUCT()) {
   const scale = Math.sqrt(Math.max(1, node.visits));
   let selectedChild = null;
   let bestScore = -Infinity;
@@ -145,7 +196,7 @@ async function search(rootPosition, simulations) {
     const path = [node];
 
     while (node.expanded && node.children.length) {
-      node = selectChild(node);
+      node = selectChild(node, getPUCT());
       path.push(node);
       if (node.position.isGameOver()) break;
     }
@@ -174,7 +225,7 @@ async function search(rootPosition, simulations) {
 
 function render() {
   const rows = game.board();
-  const legalFrom = selected ? game.moves({square:selected,verbose:true}).map(move=>move.to) : [];
+  const legalFrom = selected && uiPreferences.legalHints ? game.moves({square:selected,verbose:true}).map(move=>move.to) : [];
   const moveToAnimate = pendingAnimation;
   const oldOrigin = moveToAnimate
     ? boardEl.querySelector('[data-square="' + moveToAnimate.from + '"] .piece')
@@ -182,36 +233,44 @@ function render() {
   const oldRect = oldOrigin ? oldOrigin.getBoundingClientRect() : null;
   pendingAnimation = null;
   boardEl.innerHTML = "";
-  for (let row = 0; row < 8; row++) {
-    for (let file = 0; file < 8; file++) {
-      const rank = 7 - row;
-      const square = "abcdefgh"[file] + (rank + 1);
-      const piece = rows[row][file];
-      const button = document.createElement("button");
-      button.type = "button";
-      button.dataset.square = square;
-      button.className = "square " + ((row + file) % 2 === 0 ? "light" : "dark");
-      if (square === selected) button.classList.add("selected");
-      if (lastMove && (square === lastMove.from || square === lastMove.to)) button.classList.add("last");
-      if (legalFrom.includes(square)) button.classList.add(piece ? "capture" : "legal");
-      if (file === 0) {
-        const coordinate = document.createElement("span");
-        coordinate.className = "coord";
-        coordinate.textContent = String(rank + 1);
+  const ranks=uiPreferences.orientation==="black"?[1,2,3,4,5,6,7,8]:[8,7,6,5,4,3,2,1];
+  const files=uiPreferences.orientation==="black"?[..."hgfedcba"]:[..."abcdefgh"];
+  for(const rank of ranks){
+    for(const fileLetter of files){
+      const file="abcdefgh".indexOf(fileLetter);
+      const square=fileLetter+rank;
+      const piece=rows[8-rank][file];
+      const button=document.createElement("button");
+      button.type="button";button.dataset.square=square;
+      button.className="square "+((rank+file)%2===0?"light":"dark");
+      if(square===selected)button.classList.add("selected");
+      if(lastMove&&(square===lastMove.from||square===lastMove.to))button.classList.add("last");
+      if(legalFrom.includes(square))button.classList.add(piece?"capture":"legal");
+      const rankEdge=uiPreferences.orientation==="white"?file===0:file===7;
+      const fileEdge=uiPreferences.orientation==="white"?rank===1:rank===8;
+      if(uiPreferences.coordinates&&rankEdge){
+        const coordinate=document.createElement("span");coordinate.className="coord";coordinate.textContent=String(rank);
+        if(uiPreferences.orientation==="black"){coordinate.style.left="auto";coordinate.style.right="4px";}
         button.appendChild(coordinate);
       }
-      if (piece) {
-        const glyph = document.createElement("span");
-        glyph.className = "piece";
-        glyph.textContent = glyphs[piece.color + piece.type];
+      if(uiPreferences.coordinates&&fileEdge){
+        const coordinate=document.createElement("span");coordinate.className="coord";coordinate.textContent=fileLetter;
+        coordinate.style.left="auto";coordinate.style.right="4px";coordinate.style.top="auto";coordinate.style.bottom="3px";
+        if(uiPreferences.orientation==="black"){coordinate.style.right="auto";coordinate.style.left="4px";}
+        button.appendChild(coordinate);
+      }
+      if(piece){
+        const glyph=document.createElement("span");
+        glyph.className="piece "+(piece.color==="w"?"white-piece":"black-piece");
+        glyph.textContent=glyphs[piece.color+piece.type];
         button.appendChild(glyph);
       }
-      button.addEventListener("click", () => onSquare(square, piece));
+      button.addEventListener("click",()=>onSquare(square,piece));
       boardEl.appendChild(button);
     }
   }
 
-  if (oldRect && moveToAnimate && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  if (oldRect && moveToAnimate && uiPreferences.animations && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     const destination = boardEl.querySelector('[data-square="' + moveToAnimate.to + '"] .piece');
     if (destination) {
       const newRect = destination.getBoundingClientRect();
@@ -220,7 +279,7 @@ function render() {
       if (Number.isFinite(dx) && Number.isFinite(dy)) {
         destination.animate(
           [{transform:"translate(" + dx + "px," + dy + "px)"},{transform:"translate(0,0)"}],
-          {duration:260,easing:"cubic-bezier(.2,.8,.2,1)"}
+          {duration:uiPreferences.animationSpeed==="fast"?150:uiPreferences.animationSpeed==="slow"?420:260,easing:"cubic-bezier(.2,.8,.2,1)"}
         );
       }
     }
@@ -367,7 +426,7 @@ async function spectatorTurn(generation) {
     thinking = false;
   }
   if (watching && generation === watchGeneration && !game.isGameOver()) {
-    window.setTimeout(() => spectatorTurn(generation), 500);
+    window.setTimeout(() => spectatorTurn(generation), Number(uiPreferences.watchDelay)||500);
   } else if (game.isGameOver()) {
     stopSpectating();
   }
@@ -411,4 +470,7 @@ newGameButton.addEventListener("click", () => {
 });
 watchButton.addEventListener("click", toggleSpectating);
 
+loadUiPreferences();
+bindUiPreferences();
+applyUiPreferences();
 render();
