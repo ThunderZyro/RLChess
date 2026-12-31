@@ -1,7 +1,7 @@
 const boardEl=document.getElementById("board");
 const statusEl=document.getElementById("game-status");
 const pieceGlyph={K:"♔",Q:"♕",R:"♖",B:"♗",N:"♘",P:"♙",k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
-let game=null,selected=null,settings={},watching=false,watchGeneration=0,watchMode="rlchess";
+let game=null,selected=null,settings={},watching=false,watchGeneration=0,watchMode="rlchess",pendingAnimation=null;
 
 async function api(url,options={}) {
   const response=await fetch(url,{headers:{"Content-Type":"application/json",...(options.headers||{})},...options});
@@ -27,8 +27,10 @@ function render(){
   const pieces=parseFen(game.fen);
   const legalFrom=selected?game.legal_moves.filter(m=>m.startsWith(selected)).map(m=>m.slice(2,4)):[];
   const lastFrom=game.last_move?.slice(0,2),lastTo=game.last_move?.slice(2,4);
-  const oldOrigin=lastFrom?boardEl.querySelector('[data-square="'+lastFrom+'"] .piece'):null;
+  const moveToAnimate=pendingAnimation;
+  const oldOrigin=moveToAnimate?boardEl.querySelector('[data-square="'+moveToAnimate.from+'"] .piece'):null;
   const oldRect=oldOrigin?oldOrigin.getBoundingClientRect():null;
+  pendingAnimation=null;
   boardEl.innerHTML="";
   for(let rank=8;rank>=1;rank--){
     for(let file=0;file<8;file++){
@@ -48,8 +50,8 @@ function render(){
       boardEl.appendChild(el);
     }
   }
-  if(oldRect&&lastTo&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches){
-    const destination=boardEl.querySelector('[data-square="'+lastTo+'"] .piece');
+  if(oldRect&&moveToAnimate&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+    const destination=boardEl.querySelector('[data-square="'+moveToAnimate.to+'"] .piece');
     if(destination){
       const newRect=destination.getBoundingClientRect();
       const dx=oldRect.left-newRect.left,dy=oldRect.top-newRect.top;
@@ -72,7 +74,11 @@ async function onSquare(square,piece){
     const move=game.legal_moves.find(m=>m.startsWith(selected+square));
     if(move){
       selected=null;statusEl.textContent="RLChess is thinking…";
-      try{game=await api("/api/game/move",{method:"POST",body:JSON.stringify({move})});render();}
+      try{
+        game=await api("/api/game/move",{method:"POST",body:JSON.stringify({move})});
+        if(game.last_move)pendingAnimation={from:game.last_move.slice(0,2),to:game.last_move.slice(2,4)};
+        render();
+      }
       catch(error){statusEl.textContent=error.message;render();}
       return;
     }
@@ -90,6 +96,7 @@ async function newGame(){
   stopWatching();
   game=await api("/api/game/new",{method:"POST"});
   selected=null;
+  pendingAnimation=null;
   render();
 }
 async function watchNextTurn(generation){
@@ -105,6 +112,7 @@ async function watchNextTurn(generation){
     });
     if(!watching||generation!==watchGeneration)return;
     game=next;
+    if(game.last_move)pendingAnimation={from:game.last_move.slice(0,2),to:game.last_move.slice(2,4)};
     render();
     if(game.game_over){
       stopWatching();
