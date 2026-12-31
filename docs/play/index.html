@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0d1117">
+  <title>Play RLChess Online</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../">RL<span>Chess</span></a>
+    <span class="top-note">Browser inference · ONNX Runtime Web</span>
+  </header>
+  <main class="layout">
+    <section class="play-card">
+      <div class="heading">
+        <div><p class="eyebrow">CLOUD PLAY</p><h1>Play against RLChess</h1><p class="muted">You play White. The RL model plays Black in your browser.</p></div>
+        <button id="new-game" class="secondary" disabled>New game</button>
+      </div>
+      <div class="player"><span class="piece black">♚</span><div><strong>RLChess AI</strong><small id="model-name">Model not loaded</small></div><span class="pill">BLACK</span></div>
+      <div id="board" class="board" aria-label="Chessboard"></div>
+      <div class="player"><span class="piece white">♔</span><div><strong>You</strong><small>Local browser player</small></div><span class="pill">WHITE</span></div>
+      <div id="status" class="status">Load a trained ONNX model to begin.</div>
+      <div class="actions"><label class="sim-label" for="simulations">MCTS simulations</label><input id="simulations" type="number" min="4" max="128" value="32"><button id="undo" class="secondary" disabled>New game</button></div>
+    </section>
+    <aside class="sidebar">
+      <section class="panel">
+        <p class="eyebrow">MODEL</p><h2>Load a trained model</h2>
+        <p class="muted">RLChess cloud play reads an ONNX export. A PyTorch .pt checkpoint must be converted first.</p>
+        <label class="field-label" for="model-url">Public ONNX model URL</label>
+        <input id="model-url" type="url" value="https://raw.githubusercontent.com/ThunderZyro/RLChess/main/models/rlchess.onnx" spellcheck="false">
+        <button id="load-url" class="primary full">Load model from GitHub</button>
+        <div class="separator">OR</div>
+        <label class="upload full">Choose ONNX file from this device<input id="model-file" type="file" accept=".onnx,application/onnx,application/octet-stream"></label>
+        <p class="small muted">The model runs locally in your browser after it downloads. Your moves are not sent to a server.</p>
+      </section>
+      <section class="panel">
+        <p class="eyebrow">PUBLISH YOUR MODEL</p><h2>Upload to GitHub</h2>
+        <p class="muted">After exporting <code>rlchess.onnx</code>, upload it into the repository's <code>models/</code> folder. Keep the filename <code>rlchess.onnx</code> to use the default model URL.</p>
+        <a class="primary full link-button" href="https://github.com/ThunderZyro/RLChess/upload/main/models" target="_blank" rel="noopener">Upload trained model to GitHub ↗</a>
+        <a class="text-link" href="https://github.com/ThunderZyro/RLChess/blob/main/README.md#cloud-play-and-model-upload" target="_blank" rel="noopener">Read model export instructions</a>
+      </section>
+      <section class="panel">
+        <p class="eyebrow">HOW IT WORKS</p><h2>Browser-side RL</h2>
+        <p class="muted">The browser loads the policy/value network through ONNX Runtime Web. MCTS uses the network's predictions to search legal moves. GitHub Pages serves the files; it does not run Python or training.</p>
+        <div id="engine-state" class="engine-state">Model not loaded</div>
+      </section>
+    </aside>
+  </main>
+  <footer><a href="../">RLChess homepage</a> · <a href="https://github.com/ThunderZyro/RLChess">Source code</a></footer>
+</body>
+</html>
