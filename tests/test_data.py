@@ -1,7 +1,8 @@
 import chess
 import numpy as np
 
-from rlchess.data import decode_state, encode_state\nfrom rlchess.encoding import encode_board
+from rlchess.data import decode_state, encode_state
+from rlchess.encoding import encode_board
 
 
 def test_position_encoding_round_trip():
