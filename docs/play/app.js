@@ -476,6 +476,6 @@ newGameButton.addEventListener("click", () => {
 watchButton.addEventListener("click", toggleSpectating);
 
 loadUiPreferences();
-bindUiPreferences();
 applyUiPreferences();
+bindUiPreferences();
 render();
