@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import inspect
 import sys
 from pathlib import Path
 
@@ -56,20 +57,23 @@ def main() -> None:
     output_path.parent.mkdir(parents=True, exist_ok=True)
     example = torch.zeros(1, 19, 8, 8, dtype=torch.float32)
 
-    torch.onnx.export(
-        model,
-        example,
-        str(output_path),
-        input_names=["board"],
-        output_names=["policy_logits", "value"],
-        dynamic_axes={
+    export_options = {
+        "input_names": ["board"],
+        "output_names": ["policy_logits", "value"],
+        "dynamic_axes": {
             "board": {0: "batch"},
             "policy_logits": {0: "batch"},
             "value": {0: "batch"},
         },
-        opset_version=17,
-        do_constant_folding=True,
-    )
+        "opset_version": 17,
+        "do_constant_folding": True,
+    }
+    # Prefer the broadly compatible TorchScript exporter when this option exists.
+    # It only needs the 'onnx' package and avoids requiring the newer onnxscript stack.
+    if "dynamo" in inspect.signature(torch.onnx.export).parameters:
+        export_options["dynamo"] = False
+
+    torch.onnx.export(model, example, str(output_path), **export_options)
 
     print(f"Exported: {output_path}")
     print(f"Architecture: {channels} channels, {blocks} residual blocks")
