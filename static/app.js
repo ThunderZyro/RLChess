@@ -1,7 +1,7 @@
 const boardEl=document.getElementById("board");
 const statusEl=document.getElementById("game-status");
 const pieceGlyph={K:"♔",Q:"♕",R:"♖",B:"♗",N:"♘",P:"♙",k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
-let game=null,selected=null,settings={};
+let game=null,selected=null,settings={},watching=false,watchGeneration=0,watchMode="rlchess";
 
 async function api(url,options={}) {
   const response=await fetch(url,{headers:{"Content-Type":"application/json",...(options.headers||{})},...options});
@@ -27,12 +27,16 @@ function render(){
   const pieces=parseFen(game.fen);
   const legalFrom=selected?game.legal_moves.filter(m=>m.startsWith(selected)).map(m=>m.slice(2,4)):[];
   const lastFrom=game.last_move?.slice(0,2),lastTo=game.last_move?.slice(2,4);
+  const oldOrigin=lastFrom?boardEl.querySelector('[data-square="'+lastFrom+'"] .piece'):null;
+  const oldRect=oldOrigin?oldOrigin.getBoundingClientRect():null;
   boardEl.innerHTML="";
   for(let rank=8;rank>=1;rank--){
     for(let file=0;file<8;file++){
       const square="abcdefgh"[file]+rank;
       const piece=pieces[square];
       const el=document.createElement("button");
+      el.type="button";
+      el.dataset.square=square;
       el.className="square "+((rank+file)%2===0?"light":"dark");
       if(square===selected)el.classList.add("selected");
       if(square===lastFrom||square===lastTo)el.classList.add("last");
@@ -44,12 +48,26 @@ function render(){
       boardEl.appendChild(el);
     }
   }
+  if(oldRect&&lastTo&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+    const destination=boardEl.querySelector('[data-square="'+lastTo+'"] .piece');
+    if(destination){
+      const newRect=destination.getBoundingClientRect();
+      const dx=oldRect.left-newRect.left,dy=oldRect.top-newRect.top;
+      if(Number.isFinite(dx)&&Number.isFinite(dy)){
+        destination.animate(
+          [{transform:"translate("+dx+"px,"+dy+"px)"},{transform:"translate(0,0)"}],
+          {duration:260,easing:"cubic-bezier(.2,.8,.2,1)"}
+        );
+      }
+    }
+  }
   if(game.game_over)statusEl.textContent="Game over · "+game.result;
+  else if(watching)statusEl.textContent="Watching: "+(watchMode==="stockfish"?"RLChess vs Stockfish":"RLChess self-play");
   else statusEl.textContent=game.turn==="white"?"Your move. Select a piece.":"RLChess is thinking…";
   document.getElementById("last-move").textContent=game.last_move?"Last move: "+game.last_move:"No moves yet";
 }
 async function onSquare(square,piece){
-  if(!game||game.game_over||game.turn!=="white")return;
+  if(!game||watching||game.game_over||game.turn!=="white")return;
   if(selected){
     const move=game.legal_moves.find(m=>m.startsWith(selected+square));
     if(move){
@@ -62,7 +80,65 @@ async function onSquare(square,piece){
   if(piece&&piece===piece.toUpperCase()){selected=square;}else{selected=null;}
   render();
 }
-async function newGame(){game=await api("/api/game/new",{method:"POST"});selected=null;render();}
+function stopWatching(){
+  watching=false;
+  watchGeneration++;
+  const button=document.getElementById("watch-toggle");
+  if(button)button.textContent="Watch AI vs AI";
+}
+async function newGame(){
+  stopWatching();
+  game=await api("/api/game/new",{method:"POST"});
+  selected=null;
+  render();
+}
+async function watchNextTurn(generation){
+  if(!watching||generation!==watchGeneration||!game||game.game_over){
+    if(game?.game_over)stopWatching();
+    return;
+  }
+  const engine=watchMode==="stockfish"&&game.turn==="black"?"stockfish":"rlchess";
+  try{
+    const next=await api("/api/game/ai-move",{
+      method:"POST",
+      body:JSON.stringify({engine})
+    });
+    if(!watching||generation!==watchGeneration)return;
+    game=next;
+    render();
+    if(game.game_over){
+      stopWatching();
+      statusEl.textContent="Spectator game finished · "+game.result;
+      return;
+    }
+    window.setTimeout(()=>watchNextTurn(generation),550);
+  }catch(error){
+    statusEl.textContent=error.message;
+    stopWatching();
+  }
+}
+async function toggleWatching(){
+  if(watching){
+    stopWatching();
+    statusEl.textContent="Spectator paused. Press Watch AI vs AI to start a new game.";
+    return;
+  }
+  watchMode=document.getElementById("watch-opponent").value;
+  try{
+    if(watchMode==="stockfish"&&(!settings.stockfish_enabled||!settings.stockfish_path)){
+      throw new Error("Configure and enable Stockfish in Settings before starting this match.");
+    }
+    game=await api("/api/game/new",{method:"POST"});
+    selected=null;
+    watching=true;
+    watchGeneration++;
+    document.getElementById("watch-toggle").textContent="Stop watching";
+    render();
+    watchNextTurn(watchGeneration);
+  }catch(error){
+    statusEl.textContent=error.message;
+  }
+}
 async function loadSettings(){
   settings=await api("/api/settings");
   const form=document.getElementById("settings-form");form.innerHTML="";
@@ -118,6 +194,7 @@ async function launch(path){
   catch(error){document.getElementById("task-message").textContent=error.message;}
 }
 document.getElementById("new-game").addEventListener("click",()=>newGame().catch(e=>statusEl.textContent=e.message));
+document.getElementById("watch-toggle").addEventListener("click",toggleWatching);
 document.getElementById("save-settings").addEventListener("click",saveSettings);
 document.getElementById("selfplay").addEventListener("click",()=>launch("/api/selfplay/start"));
 document.getElementById("train").addEventListener("click",()=>launch("/api/training/start"));
