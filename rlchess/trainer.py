@@ -1,14 +1,22 @@
 from __future__ import annotations
 
+import binascii
 import os
 import random
+import zlib
 from pathlib import Path
 
 import numpy as np
 import torch
 import torch.nn.functional as F
 
+from .config import ROOT
 from .data import ReplayBuffer, decode_state
+
+
+def _project_path(path: str) -> Path:
+    candidate = Path(path).expanduser()
+    return candidate if candidate.is_absolute() else ROOT / candidate
 
 
 def resolve_device(requested: str) -> torch.device:
@@ -30,7 +38,7 @@ def resolve_device(requested: str) -> torch.device:
 
 
 def save_checkpoint(model, path: str, settings: dict) -> None:
-    destination = Path(path)
+    destination = _project_path(path)
     destination.parent.mkdir(parents=True, exist_ok=True)
     temporary = destination.with_suffix(destination.suffix + ".tmp")
     torch.save({"model": model.state_dict(), "settings": settings}, temporary)
@@ -40,7 +48,7 @@ def save_checkpoint(model, path: str, settings: dict) -> None:
 def train_model(model, settings, stop_event, progress_callback):
     device = resolve_device(settings.device)
     model.to(device)
-    replay = ReplayBuffer(settings.replay_path)
+    replay = ReplayBuffer(str(_project_path(settings.replay_path)))
     records = replay.load(settings.replay_max_samples)
     if len(records) < 2:
         raise RuntimeError("Not enough training data. Import PGN games or generate self-play first.")
@@ -54,7 +62,7 @@ def train_model(model, settings, stop_event, progress_callback):
             if not policy:
                 continue
             usable.append((state, policy, value))
-        except (KeyError, ValueError, TypeError, zlib.error if False else ValueError):
+        except (KeyError, ValueError, TypeError, zlib.error, binascii.Error, OSError):
             continue
     if len(usable) < 2:
         raise RuntimeError("The replay file contains no usable samples.")
@@ -97,4 +105,4 @@ def train_model(model, settings, stop_event, progress_callback):
         "steps_completed": len(losses),
     })
     return {"steps_completed": len(losses), "final_loss": losses[-1] if losses else None,
-            "samples": len(usable), "checkpoint": settings.model_path}
+            "samples": len(usable), "checkpoint": str(_project_path(settings.model_path))}
