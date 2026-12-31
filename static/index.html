@@ -3,13 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f7f5f0">
   <title>RLChess</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/style.css">
 </head>
-<body>
+<body data-theme="light" data-board-theme="classic">
   <header class="topbar">
     <a class="brand" href="/">RL<span>Chess</span></a>
-    <div class="top-meta"><span class="dot"></span><span id="connection">Connecting…</span><span id="device"></span></div>
+    <div class="top-actions">
+      <button id="theme-toggle" class="quiet-button" type="button">Dark mode</button>
+      <div class="top-meta"><span class="dot"></span><span id="connection">Connecting…</span><span id="device"></span></div>
+    </div>
   </header>
   <main class="layout">
     <section class="play-panel panel">
@@ -21,36 +28,47 @@
       <div id="board" class="board" aria-label="Chess board"></div>
       <div class="player-card"><span class="avatar">♔</span><div><strong>You</strong><small>White · Local player</small></div><span class="tag">YOU</span></div>
       <div id="game-status" class="game-status">Your move. Select a piece.</div>
+
+      <details class="options-panel">
+        <summary>Board and display options</summary>
+        <div class="options-grid">
+          <div class="field"><label for="board-theme">Board style</label><select id="board-theme"><option value="classic">Warm classic</option><option value="green">Forest</option><option value="slate">Slate</option><option value="rose">Rosewood</option></select></div>
+          <div class="field"><label for="board-orientation">Board orientation</label><select id="board-orientation"><option value="white">White at bottom</option><option value="black">Black at bottom</option></select></div>
+          <label class="check-field"><span>Coordinates</span><input id="show-coordinates" type="checkbox" checked></label>
+          <label class="check-field"><span>Legal move hints</span><input id="show-legal-hints" type="checkbox" checked></label>
+          <label class="check-field"><span>Move animations</span><input id="move-animations" type="checkbox" checked></label>
+          <div class="field"><label for="animation-speed">Animation speed</label><select id="animation-speed"><option value="fast">Fast</option><option value="normal" selected>Normal</option><option value="slow">Slow</option></select></div>
+          <div class="field"><label for="watch-delay">Spectator pace</label><select id="watch-delay"><option value="250">Fast</option><option value="550" selected>Normal</option><option value="1000">Relaxed</option></select></div>
+        </div>
+      </details>
+
       <div class="watch-controls">
         <label for="watch-opponent">Spectator mode</label>
-        <select id="watch-opponent">
-          <option value="rlchess">RLChess vs RLChess</option>
-          <option value="stockfish">RLChess vs Stockfish</option>
-        </select>
+        <select id="watch-opponent"><option value="rlchess">RLChess vs RLChess</option><option value="stockfish">RLChess vs Stockfish</option></select>
         <button id="watch-toggle" class="button secondary">Watch AI vs AI</button>
       </div>
-      <p class="muted small">Stockfish matches use the external UCI engine configured in Settings.</p>
+      <p class="muted small">Stockfish matches use the UCI engine configured in Settings.</p>
       <div class="game-actions"><div class="button-row"><button id="copy-pgn" class="button secondary">Copy PGN</button><button id="stockfish-evaluate" class="button secondary">Evaluate position</button></div><span class="muted" id="last-move">No moves yet</span></div>
     </section>
     <aside class="side-column">
       <section class="panel">
         <p class="eyebrow">LEARNING LAB</p><h2>Reinforcement learning</h2>
-        <p class="muted">Import completed chess games or let RLChess play itself. Train the policy and value network using game outcomes.</p>
+        <p class="muted">Import games, generate self-play data, and train the policy/value network.</p>
         <label class="file-button">Import PGN games<input id="pgn-file" type="file" accept=".pgn,.txt"></label>
         <div class="button-row"><button class="button" id="selfplay">Generate self-play</button><button class="button secondary" id="train">Train network</button></div>
         <button class="button danger full" id="stop-task">Stop current task</button>
         <div class="task-box"><div class="task-line"><strong id="task-name">Ready</strong><span id="task-percent">0%</span></div><div class="progress"><span id="task-progress"></span></div><p id="task-message" class="muted small">No training task running.</p></div>
       </section>
       <section class="panel settings-panel">
-        <div class="section-head"><div><p class="eyebrow">CONFIGURATION</p><h2>Settings</h2></div><button id="save-settings" class="button secondary">Save</button></div>
-        <p class="muted small">Changes are saved locally in config.json. Larger networks and more search simulations require more compute.</p>
+        <div class="section-head"><div><p class="eyebrow">CONFIGURATION</p><h2>Training settings</h2></div><button id="save-settings" class="button secondary">Save</button></div>
+        <p class="muted small">Network, search, optimizer, replay, device, and Stockfish options.</p>
         <div id="settings-form" class="settings-form">Loading settings…</div>
         <button id="check-stockfish" class="button secondary full">Check Stockfish</button>
         <p id="settings-message" class="muted small"></p>
       </section>
     </aside>
   </main>
-  <footer>RLChess · Offline-first · PyTorch · AlphaZero-inspired</footer>
+  <footer>RLChess <span>·</span> Offline-first <span>·</span> PyTorch <span>·</span> AlphaZero-inspired</footer>
   <script src="/static/app.js"></script>
 </body>
 </html>
