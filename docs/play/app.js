@@ -1,7 +1,5 @@
 import { Chess } from "https://esm.sh/chess.js@1.4.0";
 
-const DEFAULT_MODEL_URL = "https://raw.githubusercontent.com/ThunderZyro/RLChess/main/models/rlchess.onnx";
-const ACTIONS = 64 * 64 * 5;
 const glyphs = {
   wk:"♔", wq:"♕", wr:"♖", wb:"♗", wn:"♘", wp:"♙",
   bk:"♚", bq:"♛", br:"♜", bb:"♝", bn:"♞", bp:"♟"
@@ -15,7 +13,6 @@ const engineStateEl = document.getElementById("engine-state");
 const loadUrlButton = document.getElementById("load-url");
 const fileInput = document.getElementById("model-file");
 const newGameButton = document.getElementById("new-game");
-const undoButton = document.getElementById("undo");
 
 let game = new Chess();
 let selected = null;
@@ -89,13 +86,11 @@ function terminalValue(position) {
   return position.isCheckmate() ? -1 : 0;
 }
 
-function moveKey(move) {
-  return move.from + move.to + (move.promotion || "");
-}
-
 function makeChild(parent, move, prior) {
   const childBoard = new Chess(parent.position.fen());
-  childBoard.move({from:move.from,to:move.to,promotion:move.promotion});
+  const nextMove = {from:move.from,to:move.to};
+  if (move.promotion) nextMove.promotion = move.promotion;
+  childBoard.move(nextMove);
   return {
     position: childBoard, move, prior, visits:0, valueSum:0,
     expanded:false, children:[]
@@ -216,7 +211,9 @@ async function onSquare(square, piece) {
     const candidates = game.moves({square:selected,verbose:true}).filter(move => move.to === square);
     if (candidates.length) {
       const move = candidates.find(item => item.promotion === "q") || candidates[0];
-      const playerMove = {from:move.from,to:move.to};\n      if (move.promotion) playerMove.promotion = move.promotion;\n      const result = game.move(playerMove);
+      const playerMove = {from:move.from,to:move.to};
+      if (move.promotion) playerMove.promotion = move.promotion;
+      const result = game.move(playerMove);
       lastMove = result;
       selected = null;
       render();
@@ -238,7 +235,11 @@ async function botTurn() {
     const requested = Number(document.getElementById("simulations").value);
     const simulations = Math.max(4, Math.min(128, Number.isFinite(requested) ? requested : 32));
     const move = await search(game, simulations);
-    if (move) {\n      const aiMove = {from:move.from,to:move.to};\n      if (move.promotion) aiMove.promotion = move.promotion;\n      lastMove = game.move(aiMove);\n    }
+    if (move) {
+      const aiMove = {from:move.from,to:move.to};
+      if (move.promotion) aiMove.promotion = move.promotion;
+      lastMove = game.move(aiMove);
+    }
   } catch (error) {
     say("Search failed: " + error.message);
   } finally {
@@ -298,13 +299,6 @@ fileInput.addEventListener("change", async () => {
 });
 
 newGameButton.addEventListener("click", () => {
-  if (thinking) return;
-  game = new Chess();
-  selected = null;
-  lastMove = null;
-  render();
-});
-undoButton.addEventListener("click", () => {
   if (thinking) return;
   game = new Chess();
   selected = null;
