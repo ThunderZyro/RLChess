@@ -12,6 +12,10 @@ RLChess is a free, offline-first chess web app with a local human-vs-AI game and
 - Settings UI for model size, device, MCTS, training, self-play, and Stockfish.
 - Automatic device selection: NVIDIA CUDA, Apple MPS, then CPU.
 
+## GitHub Pages homepage
+
+The static project homepage is published from `docs/` by `.github/workflows/pages.yml`. To activate it, open **Settings → Pages** in this repository and set **Build and deployment → Source** to **GitHub Actions**. GitHub Pages hosts the project homepage only; the Python/PyTorch game server and training loop must run on your own machine.
+
 ## Quick start
 
 Python 3.10 or newer is recommended.
