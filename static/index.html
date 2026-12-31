@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>RLChess</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">RL<span>Chess</span></a>
+    <div class="top-meta"><span class="dot"></span><span id="connection">Connecting…</span><span id="device"></span></div>
+  </header>
+  <main class="layout">
+    <section class="play-panel panel">
+      <div class="section-head">
+        <div><p class="eyebrow">LOCAL PLAY</p><h1>Play against RLChess</h1><p class="muted">You play White · AI plays Black</p></div>
+        <button id="new-game" class="button secondary">New game</button>
+      </div>
+      <div class="player-card"><span class="avatar">♚</span><div><strong>RLChess</strong><small>Black · Policy + Value + MCTS</small></div><span class="tag" id="bot-status">AI</span></div>
+      <div id="board" class="board" aria-label="Chess board"></div>
+      <div class="player-card"><span class="avatar">♔</span><div><strong>You</strong><small>White · Local player</small></div><span class="tag">YOU</span></div>
+      <div id="game-status" class="game-status">Your move. Select a piece.</div>
+      <div class="game-actions"><button id="copy-pgn" class="button secondary">Copy PGN</button><span class="muted" id="last-move">No moves yet</span></div>
+    </section>
+    <aside class="side-column">
+      <section class="panel">
+        <p class="eyebrow">LEARNING LAB</p><h2>Reinforcement learning</h2>
+        <p class="muted">Import completed chess games or let RLChess play itself. Train the policy and value network using game outcomes.</p>
+        <label class="file-button">Import PGN games<input id="pgn-file" type="file" accept=".pgn,.txt"></label>
+        <div class="button-row"><button class="button" id="selfplay">Generate self-play</button><button class="button secondary" id="train">Train network</button></div>
+        <button class="button danger full" id="stop-task">Stop current task</button>
+        <div class="task-box"><div class="task-line"><strong id="task-name">Ready</strong><span id="task-percent">0%</span></div><div class="progress"><span id="task-progress"></span></div><p id="task-message" class="muted small">No training task running.</p></div>
+      </section>
+      <section class="panel settings-panel">
+        <div class="section-head"><div><p class="eyebrow">CONFIGURATION</p><h2>Settings</h2></div><button id="save-settings" class="button secondary">Save</button></div>
+        <p class="muted small">Changes are saved locally in config.json. Larger networks and more search simulations require more compute.</p>
+        <div id="settings-form" class="settings-form">Loading settings…</div>
+        <button id="check-stockfish" class="button secondary full">Check Stockfish</button>
+        <p id="settings-message" class="muted small"></p>
+      </section>
+    </aside>
+  </main>
+  <footer>RLChess · Offline-first · PyTorch · AlphaZero-inspired</footer>
+  <script src="/static/app.js"></script>
+</body>
+</html>
