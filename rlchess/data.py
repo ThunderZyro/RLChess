@@ -3,6 +3,7 @@ from __future__ import annotations
 import base64
 import json
 import zlib
+from collections import deque
 from pathlib import Path
 
 import chess
@@ -38,14 +39,14 @@ class ReplayBuffer:
     def load(self, limit: int = 50000) -> list[dict]:
         if not self.path.exists():
             return []
-        records = []
+        records = deque(maxlen=max(1, limit))
         with self.path.open("r", encoding="utf-8") as stream:
             for line in stream:
                 try:
                     records.append(json.loads(line))
                 except json.JSONDecodeError:
                     continue
-        return records[-limit:]
+        return list(records)
 
 
 def import_pgn(path: str, replay: ReplayBuffer) -> dict:
