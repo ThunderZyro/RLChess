@@ -172,13 +172,21 @@ def put_settings(changes: dict):
         updated = update_settings(SETTINGS, changes)
     except (ValueError, TypeError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    try:
+        selected_device = resolve_device(updated.device)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     architecture_changed = (updated.network_channels != SETTINGS.network_channels or
                             updated.residual_blocks != SETTINGS.residual_blocks)
+    device_changed = updated.device != SETTINGS.device
     SETTINGS = updated
     save_settings(SETTINGS)
     if architecture_changed:
         with MODEL_LOCK:
             MODEL = _new_model()
+    elif device_changed:
+        with MODEL_LOCK:
+            MODEL.to(selected_device)
     return {"settings": asdict(SETTINGS), "architecture_reloaded": architecture_changed}
 
 
