@@ -39,7 +39,7 @@ function render(){
       if(legalFrom.includes(square))el.classList.add(piece?"capture":"legal");
       if(file===0){const c=document.createElement("span");c.className="coord";c.textContent=rank;el.appendChild(c);}
       if(rank===1){const c=document.createElement("span");c.className="coord";c.textContent="abcdefgh"[file];c.style.left="auto";c.style.right="4px";c.style.top="auto";c.style.bottom="3px";el.appendChild(c);}
-      if(piece){const glyph=document.createElement("span");glyph.textContent=pieceGlyph[piece];el.appendChild(glyph);}
+      if(piece){const glyph=document.createElement("span");glyph.className="piece "+(piece===piece.toUpperCase()?"white-piece":"black-piece");glyph.textContent=pieceGlyph[piece];el.appendChild(glyph);}
       el.addEventListener("click",()=>onSquare(square,piece));
       boardEl.appendChild(el);
     }
