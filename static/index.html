@@ -10,65 +10,174 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/style.css">
 </head>
-<body data-theme="light" data-board-theme="classic">
+<body data-theme="claude">
   <header class="topbar">
     <a class="brand" href="/">RL<span>Chess</span></a>
-    <div class="top-actions">
-      <button id="theme-toggle" class="quiet-button" type="button">Dark mode</button>
-      <div class="top-meta"><span class="dot"></span><span id="connection">Connecting…</span><span id="device"></span></div>
-    </div>
+    <div class="top-meta"><span class="connection-dot"></span><span id="connection">Connecting…</span><span id="device"></span></div>
   </header>
-  <main class="layout">
-    <section class="play-panel panel">
-      <div class="section-head">
-        <div><p class="eyebrow">LOCAL PLAY</p><h1>Play against RLChess</h1><p class="muted">You play White · AI plays Black</p></div>
-        <button id="new-game" class="button secondary">New game</button>
-      </div>
-      <div class="player-card"><span class="avatar">♚</span><div><strong>RLChess</strong><small>Black · Policy + Value + MCTS</small></div><span class="tag" id="bot-status">AI</span></div>
-      <div id="board" class="board" aria-label="Chess board"></div>
-      <div class="player-card"><span class="avatar">♔</span><div><strong>You</strong><small>White · Local player</small></div><span class="tag">YOU</span></div>
-      <div id="game-status" class="game-status">Your move. Select a piece.</div>
 
-      <details class="options-panel">
-        <summary>Board and display options</summary>
-        <div class="options-grid">
-          <div class="field"><label for="board-theme">Board style</label><select id="board-theme"><option value="classic">Warm classic</option><option value="green">Forest</option><option value="slate">Slate</option><option value="rose">Rosewood</option></select></div>
-          <div class="field"><label for="board-orientation">Board orientation</label><select id="board-orientation"><option value="white">White at bottom</option><option value="black">Black at bottom</option></select></div>
-          <label class="check-field"><span>Coordinates</span><input id="show-coordinates" type="checkbox" checked></label>
-          <label class="check-field"><span>Legal move hints</span><input id="show-legal-hints" type="checkbox" checked></label>
-          <label class="check-field"><span>Move animations</span><input id="move-animations" type="checkbox" checked></label>
-          <div class="field"><label for="animation-speed">Animation speed</label><select id="animation-speed"><option value="fast">Fast</option><option value="normal" selected>Normal</option><option value="slow">Slow</option></select></div>
-          <div class="field"><label for="watch-delay">Spectator pace</label><select id="watch-delay"><option value="250">Fast</option><option value="550" selected>Normal</option><option value="1000">Relaxed</option></select></div>
+  <main class="app-shell">
+    <nav class="mode-bar" aria-label="Game mode">
+      <div class="mode-label">PLAY MODE</div>
+      <div class="mode-options">
+        <button class="mode-button active" data-mode="rlchess" type="button">
+          <span class="mode-icon">♞</span><span><strong>RLChess vs You</strong><small>Play against your RL model</small></span>
+        </button>
+        <button class="mode-button" data-mode="stockfish" type="button">
+          <span class="mode-icon">♟</span><span><strong>Stockfish vs You</strong><small>Play against Stockfish</small></span>
+        </button>
+        <button class="mode-button" data-mode="match" type="button">
+          <span class="mode-icon">⚔</span><span><strong>RLChess vs Stockfish</strong><small>Watch an engine match</small></span>
+        </button>
+      </div>
+      <button id="new-game" class="button new-game-button" type="button">New game</button>
+    </nav>
+
+    <div class="game-layout">
+      <aside class="settings-rail">
+        <button id="settings-toggle" class="cog-button" type="button" aria-label="Open settings" aria-expanded="false" title="Settings">
+          <span aria-hidden="true">⚙</span>
+        </button>
+        <span class="rail-label">SETTINGS</span>
+      </aside>
+
+      <section class="board-stage" aria-label="Chess game">
+        <div class="board-player" id="top-player">
+          <span class="player-avatar">♚</span>
+          <div class="player-details"><strong id="top-player-name">RLChess</strong><small id="top-player-meta">Black · Policy + Value + MCTS</small></div>
+          <span class="player-side" id="top-player-side">BLACK</span>
         </div>
-      </details>
 
-      <div class="watch-controls">
-        <label for="watch-opponent">Spectator mode</label>
-        <select id="watch-opponent"><option value="rlchess">RLChess vs RLChess</option><option value="stockfish">RLChess vs Stockfish</option></select>
-        <button id="watch-toggle" class="button secondary">Watch AI vs AI</button>
-      </div>
-      <p class="muted small">Stockfish matches use the UCI engine configured in Settings.</p>
-      <div class="game-actions"><div class="button-row"><button id="copy-pgn" class="button secondary">Copy PGN</button><button id="stockfish-evaluate" class="button secondary">Evaluate position</button></div><span class="muted" id="last-move">No moves yet</span></div>
-    </section>
-    <aside class="side-column">
-      <section class="panel">
-        <p class="eyebrow">LEARNING LAB</p><h2>Reinforcement learning</h2>
-        <p class="muted">Import games, generate self-play data, and train the policy/value network.</p>
-        <label class="file-button">Import PGN games<input id="pgn-file" type="file" accept=".pgn,.txt"></label>
-        <div class="button-row"><button class="button" id="selfplay">Generate self-play</button><button class="button secondary" id="train">Train network</button></div>
-        <button class="button danger full" id="stop-task">Stop current task</button>
-        <div class="task-box"><div class="task-line"><strong id="task-name">Ready</strong><span id="task-percent">0%</span></div><div class="progress"><span id="task-progress"></span></div><p id="task-message" class="muted small">No training task running.</p></div>
+        <div class="board-wrap">
+          <div id="board" class="board" aria-label="Chess board"></div>
+        </div>
+
+        <div class="board-player" id="bottom-player">
+          <span class="player-avatar">♔</span>
+          <div class="player-details"><strong id="bottom-player-name">You</strong><small id="bottom-player-meta">White · Local player</small></div>
+          <span class="player-side" id="bottom-player-side">WHITE</span>
+        </div>
+
+        <div class="game-status-row">
+          <div class="turn-indicator"><span id="turn-dot"></span><span id="game-status">Starting a new game…</span></div>
+          <span id="last-move">No moves yet</span>
+        </div>
+        <div class="board-actions">
+          <button id="copy-pgn" class="text-button" type="button">Copy PGN</button>
+          <button id="stockfish-evaluate" class="text-button" type="button">Evaluate position</button>
+          <span id="evaluation" class="evaluation"></span>
+        </div>
       </section>
-      <section class="panel settings-panel">
-        <div class="section-head"><div><p class="eyebrow">CONFIGURATION</p><h2>Training settings</h2></div><button id="save-settings" class="button secondary">Save</button></div>
-        <p class="muted small">Network, search, optimizer, replay, device, and Stockfish options.</p>
-        <div id="settings-form" class="settings-form">Loading settings…</div>
-        <button id="check-stockfish" class="button secondary full">Check Stockfish</button>
-        <p id="settings-message" class="muted small"></p>
-      </section>
-    </aside>
+
+      <aside class="game-info">
+        <div class="info-section">
+          <p class="eyebrow">CURRENT MATCH</p>
+          <h1 id="match-title">RLChess vs You</h1>
+          <p id="match-description" class="muted">Play against the locally running RLChess policy and value network.</p>
+        </div>
+        <div class="info-divider"></div>
+        <div class="info-section">
+          <p class="eyebrow">ENGINE</p>
+          <div class="engine-line"><span class="engine-indicator"></span><strong id="engine-name">RLChess</strong></div>
+          <p class="muted small" id="engine-description">A fresh network starts automatically. No model upload needed.</p>
+        </div>
+        <div class="info-divider"></div>
+        <div class="info-section">
+          <p class="eyebrow">GAME</p>
+          <div class="stat-line"><span>Moves</span><strong id="move-count">0</strong></div>
+          <div class="stat-line"><span>Side to move</span><strong id="side-to-move">White</strong></div>
+          <div class="stat-line"><span>Device</span><strong id="device-name">CPU</strong></div>
+        </div>
+        <div class="info-divider"></div>
+        <div class="info-section">
+          <p class="eyebrow">LEARNING</p>
+          <div class="task-line"><strong id="task-name">Ready</strong><span id="task-percent">0%</span></div>
+          <div class="progress"><span id="task-progress"></span></div>
+          <p id="task-message" class="muted small">Open Settings → Learning to train the network.</p>
+        </div>
+      </aside>
+    </div>
   </main>
-  <footer>RLChess <span>·</span> Offline-first <span>·</span> PyTorch <span>·</span> AlphaZero-inspired</footer>
+
+  <div id="settings-backdrop" class="settings-backdrop" hidden></div>
+  <aside id="settings-panel" class="settings-panel" aria-label="RLChess settings" aria-hidden="true">
+    <div class="settings-heading">
+      <div><p class="eyebrow">CONTROL CENTER</p><h2>Settings</h2></div>
+      <span class="saved-indicator" id="saved-indicator">Saved</span>
+    </div>
+    <nav class="settings-tabs" aria-label="Settings sections">
+      <button class="settings-tab active" data-tab="appearance" type="button">Appearance</button>
+      <button class="settings-tab" data-tab="engine" type="button">Engine</button>
+      <button class="settings-tab" data-tab="learning" type="button">Learning</button>
+      <button class="settings-tab" data-tab="stockfish" type="button">Stockfish</button>
+    </nav>
+
+    <section class="settings-content active" id="tab-appearance">
+      <p class="eyebrow">LOOK AND FEEL</p>
+      <div class="setting-field"><label for="theme">Theme</label><select id="theme">
+        <option value="claude">Claude</option><option value="paper">Paper</option><option value="midnight">Midnight</option><option value="forest">Forest</option><option value="rose">Rose</option>
+      </select></div>
+      <div class="setting-field"><label for="board-orientation">Board orientation</label><select id="board-orientation"><option value="white">White at bottom</option><option value="black">Black at bottom</option></select></div>
+      <label class="setting-toggle"><span>Show coordinates</span><input id="show-coordinates" type="checkbox" checked></label>
+      <label class="setting-toggle"><span>Show legal move hints</span><input id="show-legal-hints" type="checkbox" checked></label>
+      <label class="setting-toggle"><span>Animate moves</span><input id="move-animations" type="checkbox" checked></label>
+      <div class="setting-field"><label for="animation-speed">Animation speed</label><select id="animation-speed"><option value="fast">Fast</option><option value="normal" selected>Normal</option><option value="slow">Slow</option></select></div>
+      <div class="setting-field"><label for="watch-delay">Engine match pace</label><select id="watch-delay"><option value="250">Fast</option><option value="550" selected>Normal</option><option value="1000">Relaxed</option></select></div>
+    </section>
+
+    <section class="settings-content" id="tab-engine">
+      <p class="eyebrow">NETWORK AND SEARCH</p>
+      <div class="setting-grid">
+        <div class="setting-field"><label for="device-setting">Compute device</label><select id="device-setting"><option value="auto">Automatic</option><option value="cpu">CPU</option><option value="cuda">CUDA</option><option value="mps">Apple MPS</option></select></div>
+        <div class="setting-field"><label for="network_channels">Network channels</label><input id="network_channels" type="number" min="16" max="256"></div>
+        <div class="setting-field"><label for="residual_blocks">Residual blocks</label><input id="residual_blocks" type="number" min="1" max="20"></div>
+        <div class="setting-field"><label for="mcts_simulations">MCTS simulations</label><input id="mcts_simulations" type="number" min="1" max="5000"></div>
+        <div class="setting-field"><label for="c_puct">PUCT exploration</label><input id="c_puct" type="number" min=".01" max="20" step=".05"></div>
+        <div class="setting-field"><label for="temperature">Self-play temperature</label><input id="temperature" type="number" min="0" max="5" step=".1"></div>
+        <div class="setting-field"><label for="temperature_moves">Randomized opening plies</label><input id="temperature_moves" type="number" min="0" max="200"></div>
+      </div>
+      <p class="setting-note">When no trained checkpoint exists, RLChess creates a fresh untrained network automatically.</p>
+    </section>
+
+    <section class="settings-content" id="tab-learning">
+      <p class="eyebrow">TRAINING CONFIGURATION</p>
+      <div class="setting-grid">
+        <div class="setting-field"><label for="learning_rate">Learning rate</label><input id="learning_rate" type="number" min="0.0000001" max=".1" step="any"></div>
+        <div class="setting-field"><label for="weight_decay">Weight decay</label><input id="weight_decay" type="number" min="0" max="1" step="any"></div>
+        <div class="setting-field"><label for="batch_size">Batch size</label><input id="batch_size" type="number" min="1" max="1024"></div>
+        <div class="setting-field"><label for="train_steps">Training steps</label><input id="train_steps" type="number" min="1" max="100000"></div>
+        <div class="setting-field"><label for="self_play_games">Self-play games per run</label><input id="self_play_games" type="number" min="1" max="1000"></div>
+        <div class="setting-field"><label for="max_game_plies">Maximum game plies</label><input id="max_game_plies" type="number" min="20" max="1000"></div>
+        <div class="setting-field"><label for="replay_max_samples">Replay samples to load</label><input id="replay_max_samples" type="number" min="100" max="2000000"></div>
+      </div>
+      <div class="learning-actions">
+        <label class="file-button">Import PGN games<input id="pgn-file" type="file" accept=".pgn,.txt"></label>
+        <button class="button full" id="selfplay" type="button">Generate self-play</button>
+        <button class="button secondary full" id="train" type="button">Train network</button>
+        <button class="button danger full" id="stop-task" type="button">Stop current task</button>
+      </div>
+      <div class="setting-note" id="training-note">Training uses locally collected or imported chess games. No upload is required.</div>
+    </section>
+
+    <section class="settings-content" id="tab-stockfish">
+      <p class="eyebrow">EXTERNAL ENGINE</p>
+      <label class="setting-toggle"><span>Enable Stockfish</span><input id="stockfish_enabled" type="checkbox"></label>
+      <div class="setting-field"><label for="stockfish_path">Stockfish executable path</label><input id="stockfish_path" type="text" placeholder="C:\\Engines\\stockfish.exe"></div>
+      <div class="setting-grid">
+        <div class="setting-field"><label for="stockfish_time_limit">Search time (seconds)</label><input id="stockfish_time_limit" type="number" min=".01" max="30" step=".05"></div>
+        <div class="setting-field"><label for="stockfish_elo">Strength limit (Elo)</label><input id="stockfish_elo" type="number" min="800" max="3200"></div>
+      </div>
+      <button id="check-stockfish" class="button secondary full" type="button">Test Stockfish connection</button>
+      <p id="stockfish-message" class="setting-note">Configure Stockfish here to play against it or start an engine match.</p>
+    </section>
+
+    <div class="settings-footer">
+      <button id="save-settings" class="button full" type="button">Save settings</button>
+      <span id="settings-message" class="settings-message">Changes are not saved until you press Save settings.</span>
+    </div>
+  </aside>
+
+  <footer class="page-footer">RLChess <span>·</span> Local-first reinforcement learning chess</footer>
   <script src="/static/app.js"></script>
 </body>
 </html>
