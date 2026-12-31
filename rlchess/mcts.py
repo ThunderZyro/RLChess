@@ -56,7 +56,7 @@ class MCTS:
         total = float(weights.sum())
         priors = weights / total if total > 0 else np.full(len(legal), 1 / len(legal))
         for move, prior in zip(legal, priors):
-            child_board = node.board.copy(stack=False)
+            child_board = node.board.copy(stack=True)
             child_board.push(move)
             node.children[move] = Node(child_board, float(prior))
         node.expanded = True
@@ -74,7 +74,7 @@ class MCTS:
         return best_child
 
     def search(self, board: chess.Board, temperature: float = 1.0) -> tuple[chess.Move | None, dict[chess.Move, float]]:
-        root = Node(board.copy(stack=False))
+        root = Node(board.copy(stack=True))
         if root.board.is_game_over(claim_draw=True):
             return None, {}
         root_logits, _ = self._evaluate(root.board)
