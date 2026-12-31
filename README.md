@@ -22,7 +22,7 @@ The project homepage and browser chess client are published from `docs/` by `.gi
 2. Install the optional ONNX exporter dependencies: `pip install -r requirements-export.txt`.
 3. Convert the checkpoint: `python scripts/export_onnx.py`. This creates `models/rlchess.onnx`.
 4. Upload **`models/rlchess.onnx`** to the repository using the [GitHub model upload page](https://github.com/ThunderZyro/RLChess/upload/main/models). Keep the filename exactly `rlchess.onnx`.
-5. Visit the [RLChess cloud chessboard](./docs/play/) after GitHub Pages deploys. Press **Load model from GitHub**. You can also load an ONNX file directly from your device.
+5. Visit the [RLChess cloud chessboard](https://thunderzyro.github.io/RLChess/play/) after GitHub Pages deploys. Press **Load model from GitHub**. You can also load an ONNX file directly from your device.
 
 The online client downloads a public ONNX model and evaluates it in the user's browser. The `.pt` PyTorch checkpoint is not browser-compatible and should not be uploaded as the cloud model. ONNX files are intended for inference; continue training with the local `.pt` checkpoint. The GitHub repository is public, so uploaded ONNX model files are public too. Keep model files below GitHub's 100 MB single-file limit; the browser upload route may have a lower limit.
 
