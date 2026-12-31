@@ -25,7 +25,7 @@ let thinking = false;
 let watching = false;
 let watchGeneration = 0;
 let pendingAnimation = null;
-const uiDefaults={theme:"light",boardTheme:"classic",orientation:"white",coordinates:true,legalHints:true,animations:true,animationSpeed:"normal",watchDelay:"500"};
+const uiDefaults={theme:"light",boardTheme:"classic",orientation:"white",coordinates:true,legalHints:true,animations:true,animationSpeed:"normal",watchDelay:"500",simulations:32,cpuct:1.5};
 let uiPreferences={...uiDefaults};
 function loadUiPreferences(){
   try{uiPreferences={...uiDefaults,...JSON.parse(localStorage.getItem("rlchess-cloud-ui")||"{}")};}
@@ -51,6 +51,8 @@ function applyUiPreferences(){
   document.getElementById("move-animations").checked=uiPreferences.animations;
   document.getElementById("animation-speed").value=uiPreferences.animationSpeed;
   document.getElementById("watch-delay").value=uiPreferences.watchDelay;
+  document.getElementById("simulations").value=uiPreferences.simulations;
+  document.getElementById("cpuct").value=uiPreferences.cpuct;
 }
 function bindUiPreferences(){
   document.getElementById("theme-toggle").addEventListener("click",()=>{
@@ -69,8 +71,11 @@ function bindUiPreferences(){
     });
   }
   const updateSearchValues=()=>{
-    document.getElementById("simulations-value").textContent=document.getElementById("simulations").value;
-    document.getElementById("cpuct-value").textContent=Number(document.getElementById("cpuct").value).toFixed(1);
+    uiPreferences.simulations=Number(document.getElementById("simulations").value);
+    uiPreferences.cpuct=Number(document.getElementById("cpuct").value);
+    document.getElementById("simulations-value").textContent=String(uiPreferences.simulations);
+    document.getElementById("cpuct-value").textContent=uiPreferences.cpuct.toFixed(1);
+    saveUiPreferences();
   };
   document.getElementById("simulations").addEventListener("input",updateSearchValues);
   document.getElementById("cpuct").addEventListener("input",updateSearchValues);
