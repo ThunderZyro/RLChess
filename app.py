@@ -303,3 +303,7 @@ def stockfish_evaluate(request: EvaluateRequest):
         return evaluate_position(board, SETTINGS.stockfish_path, SETTINGS.stockfish_time_limit)
     except Exception as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run("app:app", host="127.0.0.1", port=8000, reload=False)
