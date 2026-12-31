@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0d1117">
+<title>RLChess — Reinforcement Learning Chess</title>
+<style>
+:root{color-scheme:dark;--bg:#0d1117;--panel:#151d28;--line:#293749;--text:#edf3fb;--muted:#9cabbf;--blue:#83b6ff;--green:#70d6a5}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% 0%,#193456 0,transparent 42%),var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;line-height:1.6}
+main{width:min(1040px,calc(100% - 36px));margin:auto}.nav{height:70px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}.brand{font-weight:850;font-size:21px;letter-spacing:-1px}.brand span{color:var(--blue)}a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}.nav a{font-size:13px}
+.hero{padding:84px 0 54px;max-width:760px}.eyebrow{text-transform:uppercase;letter-spacing:2px;color:var(--blue);font-weight:800;font-size:11px}.hero h1{font-size:clamp(40px,7vw,68px);letter-spacing:-3px;line-height:1.05;margin:15px 0}.hero p{color:var(--muted);font-size:17px;max-width:640px}.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}.btn{display:inline-flex;padding:11px 16px;border:1px solid #426b9a;border-radius:9px;background:#234b78;color:white;font-weight:750;font-size:13px}.btn.secondary{background:#172333;border-color:var(--line);color:var(--text)}
+.notice{padding:16px 18px;background:#172333;border:1px solid #38506c;border-radius:12px;margin:12px 0 40px}.notice strong{display:block;margin-bottom:4px}.notice p{margin:0;color:var(--muted);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:24px 0 54px}.card{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:18px}.card h2{font-size:15px;margin:4px 0 7px}.card p{color:var(--muted);font-size:13px;margin:0}.icon{font-size:21px;color:var(--blue)}
+h2.section{font-size:24px;letter-spacing:-.7px}.install{background:#101823;border:1px solid var(--line);border-radius:13px;padding:20px;margin:18px 0 54px}.install pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0b1119;border:1px solid #253345;padding:15px;border-radius:8px;color:#d9e7f8;font-size:13px}.install p{color:var(--muted);font-size:13px}
+footer{border-top:1px solid var(--line);padding:22px 0 38px;color:var(--muted);font-size:12px}
+@media(max-width:720px){.grid{grid-template-columns:1fr 1fr}.hero{padding-top:58px}}@media(max-width:460px){.grid{grid-template-columns:1fr}.hero h1{letter-spacing:-2px}}
+</style>
+</head>
+<body>
+<main>
+<header class="nav"><div class="brand">RL<span>Chess</span></div><a href="https://github.com/ThunderZyro/RLChess">View source on GitHub ↗</a></header>
+<section class="hero">
+<div class="eyebrow">Open-source · Offline-first · PyTorch</div>
+<h1>Chess that learns<br>by playing.</h1>
+<p>RLChess is an experimental chess project built around an AlphaZero-inspired policy/value network, Monte Carlo Tree Search, game-data learning and self-play.</p>
+<div class="actions"><a class="btn" href="https://github.com/ThunderZyro/RLChess">Explore the repository</a><a class="btn secondary" href="https://github.com/ThunderZyro/RLChess/blob/main/README.md">Installation guide</a></div>
+</section>
+<section class="notice">
+<strong>This GitHub Pages site is the project homepage, not the live chess engine.</strong>
+<p>GitHub Pages serves static files. It cannot run the Python/PyTorch backend, MCTS search, or reinforcement-learning training. Run the local app with the instructions below to play against the AI.</p>
+</section>
+<h2 class="section">Inside RLChess</h2>
+<section class="grid">
+<article class="card"><div class="icon">♟</div><h2>Chess engine</h2><p>Legal move generation, game state, PGN import and export through python-chess.</p></article>
+<article class="card"><div class="icon">◇</div><h2>Policy + value</h2><p>A PyTorch neural network learns move preferences and position evaluations.</p></article>
+<article class="card"><div class="icon">⌘</div><h2>MCTS search</h2><p>PUCT Monte Carlo Tree Search explores candidate moves using network predictions.</p></article>
+<article class="card"><div class="icon">↻</div><h2>Self-play</h2><p>Generate games, collect outcomes and train the network from its own experience.</p></article>
+<article class="card"><div class="icon">⚙</div><h2>Custom settings</h2><p>Adjust network size, search budget, optimizer, device and optional Stockfish settings.</p></article>
+<article class="card"><div class="icon">⌂</div><h2>Local by default</h2><p>No cloud inference, subscription, API key or paid hosting is required to run locally.</p></article>
+</section>
+<section class="install">
+<h2 class="section">Run the playable app locally</h2>
+<p>Clone the repository, install dependencies, then start the local server:</p>
+<pre>git clone https://github.com/ThunderZyro/RLChess.git
+cd RLChess
+python -m venv .venv
+# Windows:
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe app.py</pre>
+<p>Open <strong>http://127.0.0.1:8000</strong> in your browser. The first network starts untrained; import PGNs and run self-play/training to improve it.</p>
+<p><a href="https://github.com/ThunderZyro/RLChess/blob/main/README.md">Full setup, training and Stockfish instructions →</a></p>
+</section>
+<footer>RLChess · Built by ThunderZyro · <a href="https://github.com/ThunderZyro/RLChess">GitHub repository</a></footer>
+</main>
+</body>
+</html>
