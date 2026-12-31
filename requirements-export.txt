@@ -1,0 +1,3 @@
+# Install the normal project requirements first.
+-r requirements.txt
+onnx>=1.15
