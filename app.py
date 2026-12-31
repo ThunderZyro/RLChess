@@ -8,6 +8,7 @@ from pathlib import Path
 import chess
 import torch
 from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -21,7 +22,21 @@ from rlchess.stockfish import check_stockfish, choose_stockfish_move, evaluate_p
 from rlchess.trainer import resolve_device
 
 app = FastAPI(title="RLChess", version="0.1.0")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["https://thunderzyro.github.io"],
+    allow_methods=["GET", "POST", "PUT", "OPTIONS"],
+    allow_headers=["Content-Type"],
+)
 app.mount("/static", StaticFiles(directory=str(ROOT / "static")), name="static")
+
+
+@app.middleware("http")
+async def allow_browser_local_network(request, call_next):
+    response = await call_next(request)
+    if request.headers.get("access-control-request-private-network") == "true":
+        response.headers["Access-Control-Allow-Private-Network"] = "true"
+    return response
 
 MODEL_LOCK = threading.RLock()
 TASK_LOCK = threading.Lock()
