@@ -1,68 +1,65 @@
 # RLChess
 
-RLChess is a free, offline-first chess web app with a local human-vs-AI game and an AlphaZero-inspired reinforcement-learning pipeline.
+RLChess is a local-first chess app with three match modes and an AlphaZero-inspired reinforcement-learning pipeline.
 
-## Features
+## Play modes
 
-- Local web interface; no account, API key, cloud service, or paid dependency.
-- Legal chess rules, move validation, PGN export, and game replay data.
-- PyTorch policy/value network with residual blocks and PUCT Monte Carlo Tree Search.
-- Import existing PGN games, generate self-play games, and train from game outcomes.
-- Optional local Stockfish integration for opponent play, position evaluation, and AI-vs-engine spectator matches.
-- Spectator mode for watching RLChess play itself locally or in the browser.
-- Animated move transitions and a fixed 8×8 board layout in both interfaces.
-- Settings UI for model size, device, MCTS, training, self-play, and Stockfish.
-- Automatic device selection: NVIDIA CUDA, Apple MPS, then CPU.
+- **RLChess vs You** — play against the PyTorch policy/value network.
+- **Stockfish vs You** — play against an external Stockfish UCI engine.
+- **RLChess vs Stockfish** — watch RLChess play White against Stockfish as Black.
 
-## GitHub Pages and cloud play
+No model upload or manual model selection is required. On first launch, RLChess creates a fresh network automatically. If a checkpoint exists at the configured path, it is loaded automatically. A fresh network is untrained and will be weak until it has collected data and been trained.
 
-The project homepage and browser chess client are published from `docs/` by `.github/workflows/pages.yml`. In **Settings → Pages**, set **Build and deployment → Source** to **GitHub Actions**. The cloud client runs the RL policy/value model and MCTS in the browser using ONNX Runtime Web; it does not need a Python server. Training, PGN import, self-play, and checkpoint creation still run locally.
+## Interface
 
-### Cloud play and model upload
+The local app and GitHub Pages interface share the centered chessboard layout, three match modes, a fixed settings panel opened by the cog, five themes, board orientation, move hints, animation controls, and training controls.
 
-1. Train RLChess locally until `models/rlchess.pt` exists.
-2. Install the optional ONNX exporter dependencies: `pip install -r requirements-export.txt`.
-3. Convert the checkpoint: `python scripts/export_onnx.py`. This creates `models/rlchess.onnx`.
-4. Upload **`models/rlchess.onnx`** to the repository using the [GitHub model upload page](https://github.com/ThunderZyro/RLChess/upload/main/models). Keep the filename exactly `rlchess.onnx`.
-5. Visit the [RLChess cloud chessboard](https://thunderzyro.github.io/RLChess/play/) after GitHub Pages deploys. Press **Load model from GitHub**. You can also load an ONNX file directly from your device.
-
-The online client downloads a public ONNX model and evaluates it in the user's browser. The `.pt` PyTorch checkpoint is not browser-compatible and should not be uploaded as the cloud model. ONNX files are intended for inference; continue training with the local `.pt` checkpoint. The GitHub repository is public, so uploaded ONNX model files are public too. Keep model files below GitHub's 100 MB single-file limit; the browser upload route may have a lower limit.
+The hosted interface at [RLChess Online](https://thunderzyro.github.io/RLChess/play/) connects to the Python service running on the same computer. It does not download a model or run training on GitHub Pages. Start the local service first, then open the hosted interface. The browser may ask permission to access your local service.
 
 ## Quick start
 
 Python 3.10 or newer is recommended.
 
-1. Create and activate a virtual environment.
-2. Install the packages:
+```powershell
+git clone https://github.com/ThunderZyro/RLChess.git
+cd RLChess
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe app.py
+```
 
-   `pip install -r requirements.txt`
+Open [http://127.0.0.1:8000](http://127.0.0.1:8000), or open [the hosted browser interface](https://thunderzyro.github.io/RLChess/play/) while the local server remains running.
 
-3. Start the app:
+## Stockfish
 
-   `python app.py`
+Stockfish is optional and is not bundled. Install a Stockfish executable separately. Open the cog menu, choose **Stockfish**, enable it, enter the executable path, save settings, and test the connection. Then select either **Stockfish vs You** or **RLChess vs Stockfish**.
 
-4. Open `http://127.0.0.1:8000`.
+The backend launches Stockfish through python-chess's UCI interface. python-chess is a chess rules and engine-protocol library, not an engine.
 
-Everything runs on your computer. The first start creates the data and model directories. A newly initialized network is not yet strong; import PGN games and run self-play/training to improve it.
+## Train RLChess
 
-## Train the bot
+Open the cog menu and select **Learning**.
 
-1. Open Settings and optionally set a Stockfish executable path.
-2. Import PGN games from the Data panel, or generate self-play games.
-3. Press Train. Training uses policy targets from moves and value targets from game results.
-4. Play games against the latest saved network.
+1. Import PGN games or generate self-play games.
+2. Press **Train network**.
+3. RLChess saves the updated checkpoint at the configured model path.
+4. Play against RLChess; the latest saved checkpoint is loaded automatically when the app starts or when the model path/network architecture is changed.
 
-The default network is intentionally modest for CPU-friendly experimentation. Increase residual blocks and channels for larger models, bearing in mind that memory and training time increase.
+Training uses policy targets from moves and value targets from game outcomes. Training requires enough replay samples; generate self-play or import PGNs first. Training runs locally on the selected CPU/GPU device.
 
-## Stockfish and spectator mode
+## Settings
 
-Stockfish is optional and is not bundled. Install a Stockfish executable separately and set its executable path in the local Settings panel. Enable Stockfish and use **RLChess vs Stockfish** under Spectator mode to watch the RL model play against Stockfish. The backend launches Stockfish through `python-chess`'s `chess.engine` UCI interface. `python-chess` itself is a rules/protocol library, not an engine.
+- **Appearance:** five themes, board orientation, coordinates, legal move hints, move animation and spectator pace.
+- **Engine:** compute device, network width/depth, MCTS simulations, PUCT exploration and self-play temperature.
+- **Learning:** optimizer, batch size, train steps, self-play game count, game length and replay limits.
+- **Stockfish:** enable/disable, executable path, search time and Elo limit.
+- **Storage:** model checkpoint and replay-data paths.
 
-Choose **RLChess vs RLChess** to watch the model play both sides. The browser cloud page also supports RL self-play spectator mode after loading an ONNX model. Browser Stockfish is not bundled into the static Pages client; the Stockfish spectator option is available in the local Python app.
+The settings panel is a fixed-size floating panel. It has no resize, minimize, maximize or close-window controls. Click the cog or outside the panel to toggle it.
 
 ## Project structure
 
-- `app.py` — FastAPI application and local game endpoints
+- `app.py` — FastAPI application and game endpoints
 - `rlchess/encoding.py` — chess position and action encoding
 - `rlchess/model.py` — PyTorch policy/value network
 - `rlchess/mcts.py` — PUCT search
@@ -70,15 +67,18 @@ Choose **RLChess vs RLChess** to watch the model play both sides. The browser cl
 - `rlchess/selfplay.py` — self-play data generation
 - `rlchess/trainer.py` — policy/value training
 - `rlchess/stockfish.py` — optional UCI engine integration
-- `static/` — local browser interface
+- `static/` — local web interface
+- `docs/play/` — hosted web interface that connects to the local service
 
 ## Current limitations
 
-This is the first functional foundation, not a finished tournament-strength engine. It has a single local game session, a compact action encoding, and a basic replay buffer. Training quality depends on the quality and quantity of game data, compute, and tuning. Do not expect AlphaZero-level play from a small model or a few self-play games.
+This is an experimental foundation, not a tournament-strength engine. It uses a single local game session. Training quality depends on the data, compute, and tuning; a fresh network is not a strong chess player.
 
 ## Tests
 
-`pip install -r requirements.txt` then run `pytest`.
+```powershell
+.venv\Scripts\python.exe -m pytest -q
+```
 
 ## License
 
