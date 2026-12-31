@@ -226,6 +226,10 @@ def get_game():
 
 @app.post("/api/game/move")
 def make_move(request: MoveRequest):
+    if request.engine not in {"rlchess", "stockfish"}:
+        raise HTTPException(status_code=422, detail="engine must be rlchess or stockfish")
+    if request.engine == "stockfish" and not SETTINGS.stockfish_enabled:
+        raise HTTPException(status_code=400, detail="Enable Stockfish in Settings first.")
     try:
         move = chess.Move.from_uci(request.move)
     except ValueError as exc:
@@ -241,12 +245,8 @@ def make_move(request: MoveRequest):
         GAME.save_if_finished()
         return _game_payload(GAME.last_move)
 
-    if request.engine not in {"rlchess", "stockfish"}:
-        raise HTTPException(status_code=422, detail="engine must be rlchess or stockfish")
     try:
         if request.engine == "stockfish":
-            if not SETTINGS.stockfish_enabled:
-                raise HTTPException(status_code=400, detail="Enable Stockfish in Settings first.")
             bot_move = choose_stockfish_move(GAME.board, SETTINGS.stockfish_path,
                                              SETTINGS.stockfish_time_limit, SETTINGS.stockfish_elo)
             distribution = {bot_move: 1.0}
