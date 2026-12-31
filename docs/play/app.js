@@ -13,6 +13,7 @@ const engineStateEl = document.getElementById("engine-state");
 const loadUrlButton = document.getElementById("load-url");
 const fileInput = document.getElementById("model-file");
 const newGameButton = document.getElementById("new-game");
+const watchButton = document.getElementById("watch-toggle");
 const ort = window.ort;
 
 let game = new Chess();
@@ -21,6 +22,9 @@ let lastMove = null;
 let modelSession = null;
 let modelLabel = "No model loaded";
 let thinking = false;
+let watching = false;
+let watchGeneration = 0;
+let pendingAnimation = null;
 
 if (window.ort) {
   ort.env.wasm.numThreads = 1;
@@ -171,6 +175,12 @@ async function search(rootPosition, simulations) {
 function render() {
   const rows = game.board();
   const legalFrom = selected ? game.moves({square:selected,verbose:true}).map(move=>move.to) : [];
+  const moveToAnimate = pendingAnimation;
+  const oldOrigin = moveToAnimate
+    ? boardEl.querySelector('[data-square="' + moveToAnimate.from + '"] .piece')
+    : null;
+  const oldRect = oldOrigin ? oldOrigin.getBoundingClientRect() : null;
+  pendingAnimation = null;
   boardEl.innerHTML = "";
   for (let row = 0; row < 8; row++) {
     for (let file = 0; file < 8; file++) {
@@ -179,6 +189,7 @@ function render() {
       const piece = rows[row][file];
       const button = document.createElement("button");
       button.type = "button";
+      button.dataset.square = square;
       button.className = "square " + ((row + file) % 2 === 0 ? "light" : "dark");
       if (square === selected) button.classList.add("selected");
       if (lastMove && (square === lastMove.from || square === lastMove.to)) button.classList.add("last");
@@ -191,6 +202,7 @@ function render() {
       }
       if (piece) {
         const glyph = document.createElement("span");
+        glyph.className = "piece";
         glyph.textContent = glyphs[piece.color + piece.type];
         button.appendChild(glyph);
       }
@@ -199,15 +211,32 @@ function render() {
     }
   }
 
+  if (oldRect && moveToAnimate && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const destination = boardEl.querySelector('[data-square="' + moveToAnimate.to + '"] .piece');
+    if (destination) {
+      const newRect = destination.getBoundingClientRect();
+      const dx = oldRect.left - newRect.left;
+      const dy = oldRect.top - newRect.top;
+      if (Number.isFinite(dx) && Number.isFinite(dy)) {
+        destination.animate(
+          [{transform:"translate(" + dx + "px," + dy + "px)"},{transform:"translate(0,0)"}],
+          {duration:260,easing:"cubic-bezier(.2,.8,.2,1)"}
+        );
+      }
+    }
+  }
+
   if (game.isGameOver()) {
     say(game.isCheckmate() ? (game.turn() === "w" ? "Checkmate. RLChess wins." : "Checkmate. You win.") : "Game drawn.");
+  } else if (watching) {
+    statusEl.textContent = "Spectating · RLChess is playing both sides.";
   } else if (!thinking) {
     statusEl.textContent = game.turn() === "w" ? "Your move. Select a white piece." : "RLChess to move.";
   }
 }
 
 async function onSquare(square, piece) {
-  if (thinking || !modelSession || game.isGameOver() || game.turn() !== "w") return;
+  if (thinking || watching || !modelSession || game.isGameOver() || game.turn() !== "w") return;
   if (selected) {
     const candidates = game.moves({square:selected,verbose:true}).filter(move => move.to === square);
     if (candidates.length) {
@@ -216,6 +245,7 @@ async function onSquare(square, piece) {
       if (move.promotion) playerMove.promotion = move.promotion;
       const result = game.move(playerMove);
       lastMove = result;
+      pendingAnimation = result;
       selected = null;
       render();
       if (!game.isGameOver()) await botTurn();
@@ -240,6 +270,7 @@ async function botTurn() {
       const aiMove = {from:move.from,to:move.to};
       if (move.promotion) aiMove.promotion = move.promotion;
       lastMove = game.move(aiMove);
+      pendingAnimation = lastMove;
     }
   } catch (error) {
     say("Search failed: " + error.message);
@@ -272,6 +303,7 @@ async function installModel(source, label) {
     document.getElementById("model-name").textContent = modelLabel;
     engineStateEl.textContent = "Ready · " + modelLabel;
     newGameButton.disabled = false;
+    watchButton.disabled = false;
     say("Model loaded. Start a new game or make your first move.");
     render();
   } finally {
@@ -307,12 +339,76 @@ fileInput.addEventListener("change", async () => {
   fileInput.value = "";
 });
 
-newGameButton.addEventListener("click", () => {
-  if (thinking) return;
+async function spectatorTurn(generation) {
+  if (!watching || generation !== watchGeneration || !modelSession || game.isGameOver()) {
+    if (game.isGameOver()) stopSpectating();
+    return;
+  }
+  thinking = true;
+  statusEl.textContent = "RLChess is thinking…";
+  try {
+    const requested = Number(document.getElementById("simulations").value);
+    const simulations = Math.max(4, Math.min(128, Number.isFinite(requested) ? requested : 32));
+    const move = await search(game, simulations);
+    if (!watching || generation !== watchGeneration) return;
+    if (!move) {
+      stopSpectating();
+      return;
+    }
+    const aiMove = {from:move.from,to:move.to};
+    if (move.promotion) aiMove.promotion = move.promotion;
+    lastMove = game.move(aiMove);
+    pendingAnimation = lastMove;
+    render();
+  } catch (error) {
+    say("Spectator mode stopped: " + error.message);
+    stopSpectating();
+  } finally {
+    thinking = false;
+  }
+  if (watching && generation === watchGeneration && !game.isGameOver()) {
+    window.setTimeout(() => spectatorTurn(generation), 500);
+  } else if (game.isGameOver()) {
+    stopSpectating();
+  }
+}
+
+function stopSpectating() {
+  watching = false;
+  watchGeneration += 1;
+  watchButton.textContent = "Watch RLChess vs itself";
+  newGameButton.disabled = !modelSession;
+  if (!game.isGameOver()) statusEl.textContent = "Spectator paused. Start watching to begin a new match.";
+}
+
+async function toggleSpectating() {
+  if (watching) {
+    stopSpectating();
+    return;
+  }
+  if (!modelSession) return say("Load a trained ONNX model first.");
   game = new Chess();
   selected = null;
   lastMove = null;
+  pendingAnimation = null;
+  watching = true;
+  watchGeneration += 1;
+  const generation = watchGeneration;
+  watchButton.textContent = "Stop watching";
+  newGameButton.disabled = true;
+  render();
+  await spectatorTurn(generation);
+}
+
+newGameButton.addEventListener("click", () => {
+  if (thinking) return;
+  stopSpectating();
+  game = new Chess();
+  selected = null;
+  lastMove = null;
+  pendingAnimation = null;
   render();
 });
+watchButton.addEventListener("click", toggleSpectating);
 
 render();
