@@ -135,6 +135,8 @@
         <div class="setting-field"><label for="c_puct">PUCT exploration</label><input id="c_puct" type="number" min=".01" max="20" step=".05"></div>
         <div class="setting-field"><label for="temperature">Self-play temperature</label><input id="temperature" type="number" min="0" max="5" step=".1"></div>
         <div class="setting-field"><label for="temperature_moves">Randomized opening plies</label><input id="temperature_moves" type="number" min="0" max="200"></div>
+        <div class="setting-field"><label for="model_path">Checkpoint file path</label><input id="model_path" type="text" spellcheck="false"></div>
+        <div class="setting-field"><label for="replay_path">Replay data file path</label><input id="replay_path" type="text" spellcheck="false"></div>
       </div>
       <p class="setting-note">When no trained checkpoint exists, RLChess creates a fresh untrained network automatically.</p>
     </section>
