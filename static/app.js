@@ -176,6 +176,8 @@ async function onSquare(square,piece){
 }
 function stopWatching(){
   watching=false;watchGeneration++;
+  const control=document.getElementById("pause-match");
+  if(control){control.hidden=mode!=="match";control.textContent="Resume match";}
 }
 async function watchNextTurn(generation){
   if(!watching||generation!==watchGeneration||!game||game.game_over){
@@ -211,6 +213,7 @@ async function selectMode(nextMode){
     catch(error){setStatus("Stockfish setup needed · "+error.message);openSettings("stockfish");return;}
   }
   mode=nextMode;selected=null;updateModeView();
+  document.getElementById("pause-match").hidden=mode!=="match";
   await newGame();
 }
 async function newGame(){
@@ -221,6 +224,8 @@ async function newGame(){
     if(mode==="match"){
       watching=true;watchGeneration++;
       const generation=watchGeneration;
+      const control=document.getElementById("pause-match");
+      control.hidden=false;control.textContent="Pause match";
       setStatus("Starting engine match…");
       watchNextTurn(generation);
     }
@@ -244,7 +249,7 @@ function selectSettingsTab(tab){
   document.querySelectorAll(".settings-content").forEach(section=>section.classList.toggle("active",section.id==="tab-"+tab));
 }
 function populateSettings(){
-  const map={device:"device-setting",network_channels:"network_channels",residual_blocks:"residual_blocks",mcts_simulations:"mcts_simulations",c_puct:"c_puct",temperature:"temperature",temperature_moves:"temperature_moves",learning_rate:"learning_rate",weight_decay:"weight_decay",batch_size:"batch_size",train_steps:"train_steps",self_play_games:"self_play_games",max_game_plies:"max_game_plies",replay_max_samples:"replay_max_samples",stockfish_enabled:"stockfish_enabled",stockfish_path:"stockfish_path",stockfish_time_limit:"stockfish_time_limit",stockfish_elo:"stockfish_elo"};
+  const map={device:"device-setting",network_channels:"network_channels",residual_blocks:"residual_blocks",mcts_simulations:"mcts_simulations",c_puct:"c_puct",temperature:"temperature",temperature_moves:"temperature_moves",learning_rate:"learning_rate",weight_decay:"weight_decay",batch_size:"batch_size",train_steps:"train_steps",self_play_games:"self_play_games",max_game_plies:"max_game_plies",replay_max_samples:"replay_max_samples",stockfish_enabled:"stockfish_enabled",stockfish_path:"stockfish_path",stockfish_time_limit:"stockfish_time_limit",stockfish_elo:"stockfish_elo",model_path:"model_path",replay_path:"replay_path"};
   for(const [key,id] of Object.entries(map)){
     const input=document.getElementById(id);
     if(!input)continue;
@@ -275,7 +280,9 @@ async function saveSettings(){
     stockfish_enabled:document.getElementById("stockfish_enabled").checked,
     stockfish_path:document.getElementById("stockfish_path").value.trim(),
     stockfish_time_limit:Number(document.getElementById("stockfish_time_limit").value),
-    stockfish_elo:Number(document.getElementById("stockfish_elo").value)
+    stockfish_elo:Number(document.getElementById("stockfish_elo").value),
+    model_path:document.getElementById("model_path").value.trim(),
+    replay_path:document.getElementById("replay_path").value.trim()
   };
   const message=document.getElementById("settings-message");
   const badge=document.getElementById("saved-indicator");
@@ -315,6 +322,12 @@ async function launchTask(path){
 function bindUI(){
   document.querySelectorAll(".mode-button").forEach(button=>button.addEventListener("click",()=>selectMode(button.dataset.mode)));
   document.getElementById("new-game").addEventListener("click",newGame);
+  document.getElementById("pause-match").addEventListener("click",()=>{
+    if(mode!=="match")return;
+    if(watching){stopWatching();setStatus("Engine match paused.");}
+    else if(game?.game_over){newGame();}
+    else{watching=true;watchGeneration++;const generation=watchGeneration;document.getElementById("pause-match").textContent="Pause match";watchNextTurn(generation);}
+  });
   document.getElementById("settings-toggle").addEventListener("click",()=>{
     if(document.getElementById("settings-panel").classList.contains("open"))closeSettings();
     else openSettings();
