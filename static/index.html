@@ -21,6 +21,14 @@
       <div id="board" class="board" aria-label="Chess board"></div>
       <div class="player-card"><span class="avatar">♔</span><div><strong>You</strong><small>White · Local player</small></div><span class="tag">YOU</span></div>
       <div id="game-status" class="game-status">Your move. Select a piece.</div>
+      <div class="watch-controls">
+        <label for="watch-opponent">Spectator mode</label>
+        <select id="watch-opponent">
+          <option value="rlchess">RLChess vs RLChess</option>
+          <option value="stockfish">RLChess vs Stockfish</option>
+        </select>
+        <button id="watch-toggle" class="button secondary">Watch AI vs AI</button>
+      </div>
       <div class="game-actions"><div class="button-row"><button id="copy-pgn" class="button secondary">Copy PGN</button><button id="stockfish-evaluate" class="button secondary">Evaluate position</button></div><span class="muted" id="last-move">No moves yet</span></div>
     </section>
     <aside class="side-column">
