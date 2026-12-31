@@ -66,6 +66,10 @@ class EvaluateRequest(BaseModel):
     fen: str
 
 
+class AiMoveRequest(BaseModel):
+    engine: str = "rlchess"
+
+
 def _game_payload(last_move: str | None = None) -> dict:
     if GAME.board.is_game_over(claim_draw=True):
         outcome = GAME.board.outcome(claim_draw=True)
@@ -236,6 +240,47 @@ def make_move(request: MoveRequest):
         GAME.add_position(distribution, bot_move)
         GAME.board.push(bot_move)
         GAME.last_move = bot_move.uci()
+    GAME.save_if_finished()
+    return _game_payload(GAME.last_move)
+
+
+@app.post("/api/game/ai-move")
+def make_ai_move(request: AiMoveRequest):
+    if GAME.board.is_game_over(claim_draw=True):
+        GAME.save_if_finished()
+        return _game_payload(GAME.last_move)
+    if request.engine not in {"rlchess", "stockfish"}:
+        raise HTTPException(status_code=422, detail="engine must be rlchess or stockfish")
+
+    try:
+        if request.engine == "stockfish":
+            if not SETTINGS.stockfish_enabled:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Enable Stockfish and set its executable path in Settings first."
+                )
+            bot_move = choose_stockfish_move(
+                GAME.board,
+                SETTINGS.stockfish_path,
+                SETTINGS.stockfish_time_limit,
+                SETTINGS.stockfish_elo,
+            )
+            distribution = {bot_move: 1.0}
+        else:
+            with MODEL_LOCK:
+                search = MCTS(MODEL, _device(), SETTINGS.mcts_simulations, SETTINGS.c_puct)
+                bot_move, distribution = search.search(GAME.board, temperature=0.0)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"{request.engine} move failed: {exc}") from exc
+
+    if bot_move is None or bot_move not in GAME.board.legal_moves:
+        raise HTTPException(status_code=409, detail="The selected engine did not return a legal move.")
+
+    GAME.add_position(distribution, bot_move)
+    GAME.board.push(bot_move)
+    GAME.last_move = bot_move.uci()
     GAME.save_if_finished()
     return _game_payload(GAME.last_move)
 
