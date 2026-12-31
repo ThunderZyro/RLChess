@@ -60,6 +60,7 @@ MODEL = _new_model()
 
 class MoveRequest(BaseModel):
     move: str
+    engine: str = "rlchess"
 
 
 class EvaluateRequest(BaseModel):
@@ -225,8 +226,12 @@ def make_move(request: MoveRequest):
         GAME.save_if_finished()
         return _game_payload(GAME.last_move)
 
+    if request.engine not in {"rlchess", "stockfish"}:
+        raise HTTPException(status_code=422, detail="engine must be rlchess or stockfish")
     try:
-        if SETTINGS.stockfish_enabled and SETTINGS.stockfish_opponent:
+        if request.engine == "stockfish":
+            if not SETTINGS.stockfish_enabled:
+                raise HTTPException(status_code=400, detail="Enable Stockfish in Settings first.")
             bot_move = choose_stockfish_move(GAME.board, SETTINGS.stockfish_path,
                                              SETTINGS.stockfish_time_limit, SETTINGS.stockfish_elo)
             distribution = {bot_move: 1.0}
@@ -234,6 +239,8 @@ def make_move(request: MoveRequest):
             with MODEL_LOCK:
                 search = MCTS(MODEL, _device(), SETTINGS.mcts_simulations, SETTINGS.c_puct)
                 bot_move, distribution = search.search(GAME.board, temperature=0.0)
+    except HTTPException:
+        raise
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Bot move failed: {exc}") from exc
     if bot_move is not None:
