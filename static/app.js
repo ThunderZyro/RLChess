@@ -86,8 +86,8 @@ function render(){
       if(square===selected)el.classList.add("selected");
       if(square===lastFrom||square===lastTo)el.classList.add("last");
       if(legalFrom.includes(square))el.classList.add(piece?"capture":"legal");
-      const rankEdge=uiPreferences.orientation==="white"?file===0:file===7;
-      const fileEdge=uiPreferences.orientation==="white"?rank===1:rank===8;
+      const rankEdge=file===0;
+      const fileEdge=rank===1;
       if(uiPreferences.coordinates&&rankEdge){
         const c=document.createElement("span");c.className="coord";c.textContent=rank;
         if(uiPreferences.orientation==="black"){c.style.left="auto";c.style.right="4px";}
@@ -95,8 +95,8 @@ function render(){
       }
       if(uiPreferences.coordinates&&fileEdge){
         const c=document.createElement("span");c.className="coord";c.textContent=fileLetter;
-        c.style.left="auto";c.style.right="4px";c.style.top="auto";c.style.bottom="3px";
-        if(uiPreferences.orientation==="black"){c.style.right="auto";c.style.left="4px";}
+        if(uiPreferences.orientation==="white"){c.style.left="auto";c.style.right="4px";c.style.top="auto";c.style.bottom="3px";}
+        else{c.style.left="4px";c.style.right="auto";c.style.top="3px";c.style.bottom="auto";}
         el.appendChild(c);
       }
       if(piece){const glyph=document.createElement("span");glyph.className="piece "+(piece===piece.toUpperCase()?"white-piece":"black-piece");glyph.textContent=pieceGlyph[piece];el.appendChild(glyph);}
