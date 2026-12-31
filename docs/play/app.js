@@ -216,7 +216,7 @@ async function onSquare(square, piece) {
     const candidates = game.moves({square:selected,verbose:true}).filter(move => move.to === square);
     if (candidates.length) {
       const move = candidates.find(item => item.promotion === "q") || candidates[0];
-      const result = game.move({from:move.from,to:move.to,promotion:move.promotion});
+      const playerMove = {from:move.from,to:move.to};\n      if (move.promotion) playerMove.promotion = move.promotion;\n      const result = game.move(playerMove);
       lastMove = result;
       selected = null;
       render();
@@ -238,7 +238,7 @@ async function botTurn() {
     const requested = Number(document.getElementById("simulations").value);
     const simulations = Math.max(4, Math.min(128, Number.isFinite(requested) ? requested : 32));
     const move = await search(game, simulations);
-    if (move) lastMove = game.move({from:move.from,to:move.to,promotion:move.promotion});
+    if (move) {\n      const aiMove = {from:move.from,to:move.to};\n      if (move.promotion) aiMove.promotion = move.promotion;\n      lastMove = game.move(aiMove);\n    }
   } catch (error) {
     say("Search failed: " + error.message);
   } finally {
