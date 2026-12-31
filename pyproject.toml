@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rlchess"
+version = "0.1.0"
+description = "Offline AlphaZero-inspired reinforcement-learning chess bot"
+requires-python = ">=3.10"
+dependencies = [
+  "fastapi>=0.110",
+  "uvicorn[standard]>=0.27",
+  "python-chess>=1.999",
+  "torch>=2.1",
+  "numpy>=1.26",
+  "python-multipart>=0.0.9",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
