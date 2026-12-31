@@ -2,6 +2,47 @@ const boardEl=document.getElementById("board");
 const statusEl=document.getElementById("game-status");
 const pieceGlyph={K:"♔",Q:"♕",R:"♖",B:"♗",N:"♘",P:"♙",k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
 let game=null,selected=null,settings={},watching=false,watchGeneration=0,watchMode="rlchess",pendingAnimation=null;
+const uiDefaults={theme:"light",boardTheme:"classic",orientation:"white",coordinates:true,legalHints:true,animations:true,animationSpeed:"normal",watchDelay:"550"};
+let uiPreferences={...uiDefaults};
+function loadUiPreferences(){
+  try{uiPreferences={...uiDefaults,...JSON.parse(localStorage.getItem("rlchess-ui")||"{}")};}
+  catch{uiPreferences={...uiDefaults};}
+}
+function saveUiPreferences(){
+  try{localStorage.setItem("rlchess-ui",JSON.stringify(uiPreferences));}catch{}
+}
+function applyUiPreferences(){
+  document.body.dataset.theme=uiPreferences.theme;
+  document.body.dataset.boardTheme=uiPreferences.boardTheme;
+  boardEl.classList.toggle("hide-coordinates",!uiPreferences.coordinates);
+  boardEl.classList.toggle("hide-legal-hints",!uiPreferences.legalHints);
+  const themeButton=document.getElementById("theme-toggle");
+  themeButton.textContent=uiPreferences.theme==="light"?"Dark mode":"Light mode";
+  document.getElementById("board-theme").value=uiPreferences.boardTheme;
+  document.getElementById("board-orientation").value=uiPreferences.orientation;
+  document.getElementById("show-coordinates").checked=uiPreferences.coordinates;
+  document.getElementById("show-legal-hints").checked=uiPreferences.legalHints;
+  document.getElementById("move-animations").checked=uiPreferences.animations;
+  document.getElementById("animation-speed").value=uiPreferences.animationSpeed;
+  document.getElementById("watch-delay").value=uiPreferences.watchDelay;
+}
+function bindUiPreferences(){
+  document.getElementById("theme-toggle").addEventListener("click",()=>{
+    uiPreferences.theme=uiPreferences.theme==="light"?"dark":"light";
+    saveUiPreferences();applyUiPreferences();
+  });
+  const controls={
+    "board-theme":"boardTheme","board-orientation":"orientation",
+    "show-coordinates":"coordinates","show-legal-hints":"legalHints",
+    "move-animations":"animations","animation-speed":"animationSpeed","watch-delay":"watchDelay"
+  };
+  for(const [id,key] of Object.entries(controls)){
+    document.getElementById(id).addEventListener("change",event=>{
+      uiPreferences[key]=event.target.type==="checkbox"?event.target.checked:event.target.value;
+      saveUiPreferences();applyUiPreferences();render();
+    });
+  }
+}
 
 async function api(url,options={}) {
   const response=await fetch(url,{headers:{"Content-Type":"application/json",...(options.headers||{})},...options});
@@ -25,32 +66,45 @@ function parseFen(fen){
 function render(){
   if(!game)return;
   const pieces=parseFen(game.fen);
-  const legalFrom=selected?game.legal_moves.filter(m=>m.startsWith(selected)).map(m=>m.slice(2,4)):[];
+  const legalFrom=selected&&uiPreferences.legalHints?game.legal_moves.filter(m=>m.startsWith(selected)).map(m=>m.slice(2,4)):[];
   const lastFrom=game.last_move?.slice(0,2),lastTo=game.last_move?.slice(2,4);
   const moveToAnimate=pendingAnimation;
   const oldOrigin=moveToAnimate?boardEl.querySelector('[data-square="'+moveToAnimate.from+'"] .piece'):null;
   const oldRect=oldOrigin?oldOrigin.getBoundingClientRect():null;
   pendingAnimation=null;
   boardEl.innerHTML="";
-  for(let rank=8;rank>=1;rank--){
-    for(let file=0;file<8;file++){
-      const square="abcdefgh"[file]+rank;
+  const ranks=uiPreferences.orientation==="black"?[1,2,3,4,5,6,7,8]:[8,7,6,5,4,3,2,1];
+  const files=uiPreferences.orientation==="black"?[..."hgfedcba"]:[..."abcdefgh"];
+  for(const rank of ranks){
+    for(const fileLetter of files){
+      const file="abcdefgh".indexOf(fileLetter);
+      const square=fileLetter+rank;
       const piece=pieces[square];
       const el=document.createElement("button");
-      el.type="button";
-      el.dataset.square=square;
+      el.type="button";el.dataset.square=square;
       el.className="square "+((rank+file)%2===0?"light":"dark");
       if(square===selected)el.classList.add("selected");
       if(square===lastFrom||square===lastTo)el.classList.add("last");
       if(legalFrom.includes(square))el.classList.add(piece?"capture":"legal");
-      if(file===0){const c=document.createElement("span");c.className="coord";c.textContent=rank;el.appendChild(c);}
-      if(rank===1){const c=document.createElement("span");c.className="coord";c.textContent="abcdefgh"[file];c.style.left="auto";c.style.right="4px";c.style.top="auto";c.style.bottom="3px";el.appendChild(c);}
+      const rankEdge=uiPreferences.orientation==="white"?file===0:file===7;
+      const fileEdge=uiPreferences.orientation==="white"?rank===1:rank===8;
+      if(uiPreferences.coordinates&&rankEdge){
+        const c=document.createElement("span");c.className="coord";c.textContent=rank;
+        if(uiPreferences.orientation==="black"){c.style.left="auto";c.style.right="4px";}
+        el.appendChild(c);
+      }
+      if(uiPreferences.coordinates&&fileEdge){
+        const c=document.createElement("span");c.className="coord";c.textContent=fileLetter;
+        c.style.left="auto";c.style.right="4px";c.style.top="auto";c.style.bottom="3px";
+        if(uiPreferences.orientation==="black"){c.style.right="auto";c.style.left="4px";}
+        el.appendChild(c);
+      }
       if(piece){const glyph=document.createElement("span");glyph.className="piece "+(piece===piece.toUpperCase()?"white-piece":"black-piece");glyph.textContent=pieceGlyph[piece];el.appendChild(glyph);}
       el.addEventListener("click",()=>onSquare(square,piece));
       boardEl.appendChild(el);
     }
   }
-  if(oldRect&&moveToAnimate&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+  if(oldRect&&moveToAnimate&&uiPreferences.animations&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches){
     const destination=boardEl.querySelector('[data-square="'+moveToAnimate.to+'"] .piece');
     if(destination){
       const newRect=destination.getBoundingClientRect();
@@ -58,7 +112,7 @@ function render(){
       if(Number.isFinite(dx)&&Number.isFinite(dy)){
         destination.animate(
           [{transform:"translate("+dx+"px,"+dy+"px)"},{transform:"translate(0,0)"}],
-          {duration:260,easing:"cubic-bezier(.2,.8,.2,1)"}
+          {duration:uiPreferences.animationSpeed==="fast"?150:uiPreferences.animationSpeed==="slow"?420:260,easing:"cubic-bezier(.2,.8,.2,1)"}
         );
       }
     }
@@ -119,7 +173,7 @@ async function watchNextTurn(generation){
       statusEl.textContent="Spectator game finished · "+game.result;
       return;
     }
-    window.setTimeout(()=>watchNextTurn(generation),550);
+    window.setTimeout(()=>watchNextTurn(generation),Number(uiPreferences.watchDelay)||550);
   }catch(error){
     statusEl.textContent=error.message;
     stopWatching();
@@ -232,6 +286,7 @@ document.getElementById("copy-pgn").addEventListener("click",async()=>{
   try{const data=await api("/api/game");await navigator.clipboard.writeText(data.pgn);document.getElementById("last-move").textContent="PGN copied";}
   catch(error){document.getElementById("last-move").textContent=error.message;}
 });
+loadUiPreferences();bindUiPreferences();applyUiPreferences();
 async function init(){
   try{
     const health=await api("/api/health");
