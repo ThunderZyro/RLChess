@@ -37,11 +37,11 @@ footer{border-top:1px solid var(--line);padding:20px 0 34px;color:var(--muted);f
 <div class="eyebrow">Open-source · Offline-first · PyTorch</div>
 <h1>Chess that learns<br>by playing.</h1>
 <p>RLChess is an experimental chess project built around an AlphaZero-inspired policy/value network, Monte Carlo Tree Search, game-data learning and self-play.</p>
-<div class="actions"><a class="btn" href="./play/">Play RLChess Online</a><a class="btn secondary" href="https://github.com/ThunderZyro/RLChess/upload/main/models">Upload Trained Model</a><a class="btn secondary" href="https://github.com/ThunderZyro/RLChess">GitHub Repository</a></div>
+<div class="actions"><a class="btn" href="./play/">Open RLChess</a><a class="btn secondary" href="https://github.com/ThunderZyro/RLChess">GitHub Repository</a></div>
 </section>
 <section class="notice">
-<strong>Cloud play runs the RL model in your browser.</strong>
-<p>Export your trained PyTorch checkpoint to ONNX, upload <code>models/rlchess.onnx</code> to this repository, then open Play Online. GitHub Pages serves the game UI and model file; ONNX Runtime Web runs inference and MCTS in your browser. Training still runs locally.</p>
+<strong>No model upload required.</strong>
+<p>The hosted interface connects to your local RLChess server for chess moves, Stockfish, and training. RLChess creates a fresh network automatically when no checkpoint exists. Start the local server, then open the game page.</p>
 </section>
 <h2 class="section">Inside RLChess</h2>
 <section class="grid">
@@ -50,16 +50,8 @@ footer{border-top:1px solid var(--line);padding:20px 0 34px;color:var(--muted);f
 <article class="card"><div class="icon">⌘</div><h2>MCTS search</h2><p>PUCT Monte Carlo Tree Search explores candidate moves using network predictions.</p></article>
 <article class="card"><div class="icon">↻</div><h2>Self-play</h2><p>Generate games, collect outcomes and train the network from its own experience.</p></article>
 <article class="card"><div class="icon">⚙</div><h2>Custom settings</h2><p>Adjust network size, search budget, optimizer, device and optional Stockfish settings.</p></article>
-<article class="card"><div class="icon">☁</div><h2>Cloud play</h2><p>Play on GitHub Pages using a published ONNX model, with inference running in your browser.</p></article>
+<article class="card"><div class="icon">☁</div><h2>Browser interface</h2><p>Use the hosted interface while your local Python app runs the engines and training.</p></article>
 <article class="card"><div class="icon">⌂</div><h2>Local by default</h2><p>Training, PGN import and self-play remain available in the Python app on your computer.</p></article>
-</section>
-<section class="install">
-<h2 class="section">Publish a trained model for cloud play</h2>
-<p>After training locally, install the ONNX exporter and convert your checkpoint:</p>
-<pre>.venv\Scripts\python.exe -m pip install -r requirements-export.txt
-.venv\Scripts\python.exe scripts\export_onnx.py</pre>
-<p>Upload the generated <code>models/rlchess.onnx</code> using the Upload Trained Model button above. Keep that exact filename, then open Play RLChess Online. The model is public because this repository is public.</p>
-<p><a href="./play/">Open the cloud chessboard →</a> · <a href="https://github.com/ThunderZyro/RLChess/blob/main/README.md#cloud-play-and-model-upload">Full instructions →</a></p>
 </section>
 <section class="install">
 <h2 class="section">Run the playable app locally</h2>
@@ -70,7 +62,7 @@ python -m venv .venv
 # Windows:
 .venv\Scripts\python.exe -m pip install -r requirements.txt
 .venv\Scripts\python.exe app.py</pre>
-<p>Open <strong>http://127.0.0.1:8000</strong> in your browser. The first network starts untrained; import PGNs and run self-play/training to improve it.</p>
+<p>Open <strong>http://127.0.0.1:8000</strong> or open the <a href="./play/">hosted browser interface</a>. The fresh RL network loads automatically; you do not need to upload or select a model. Use Settings → Learning to import PGNs, generate self-play games, and train it.</p>
 <p><a href="https://github.com/ThunderZyro/RLChess/blob/main/README.md">Full setup, training and Stockfish instructions →</a></p>
 </section>
 <footer>RLChess · Built by ThunderZyro · <a href="https://github.com/ThunderZyro/RLChess">GitHub repository</a></footer>
