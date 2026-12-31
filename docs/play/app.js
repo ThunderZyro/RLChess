@@ -246,8 +246,8 @@ function render() {
       if(square===selected)button.classList.add("selected");
       if(lastMove&&(square===lastMove.from||square===lastMove.to))button.classList.add("last");
       if(legalFrom.includes(square))button.classList.add(piece?"capture":"legal");
-      const rankEdge=uiPreferences.orientation==="white"?file===0:file===7;
-      const fileEdge=uiPreferences.orientation==="white"?rank===1:rank===8;
+      const rankEdge=file===0;
+      const fileEdge=rank===1;
       if(uiPreferences.coordinates&&rankEdge){
         const coordinate=document.createElement("span");coordinate.className="coord";coordinate.textContent=String(rank);
         if(uiPreferences.orientation==="black"){coordinate.style.left="auto";coordinate.style.right="4px";}
@@ -255,8 +255,8 @@ function render() {
       }
       if(uiPreferences.coordinates&&fileEdge){
         const coordinate=document.createElement("span");coordinate.className="coord";coordinate.textContent=fileLetter;
-        coordinate.style.left="auto";coordinate.style.right="4px";coordinate.style.top="auto";coordinate.style.bottom="3px";
-        if(uiPreferences.orientation==="black"){coordinate.style.right="auto";coordinate.style.left="4px";}
+        if(uiPreferences.orientation==="white"){coordinate.style.left="auto";coordinate.style.right="4px";coordinate.style.top="auto";coordinate.style.bottom="3px";}
+        else{coordinate.style.left="4px";coordinate.style.right="auto";coordinate.style.top="3px";coordinate.style.bottom="auto";}
         button.appendChild(coordinate);
       }
       if(piece){
