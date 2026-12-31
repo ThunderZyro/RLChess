@@ -24,6 +24,10 @@
       <div id="board" class="board" aria-label="Chessboard"></div>
       <div class="player"><span class="piece white">♔</span><div><strong>You</strong><small>Local browser player</small></div><span class="pill">WHITE</span></div>
       <div id="status" class="status">Load a trained ONNX model to begin.</div>
+      <div class="spectator-controls">
+        <span>Want to watch it play?</span>
+        <button id="watch-toggle" class="primary" disabled>Watch RLChess vs itself</button>
+      </div>
       <div class="actions"><label class="sim-label" for="simulations">MCTS simulations</label><input id="simulations" type="number" min="4" max="128" value="32"></div>
     </section>
     <aside class="sidebar">
