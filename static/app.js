@@ -25,7 +25,7 @@ function parseFen(fen){
 function render(){
   if(!game)return;
   const pieces=parseFen(game.fen);
-  const legalFrom=game.legal_moves.filter(m=>m.startsWith(selected||"")).map(m=>m.slice(2,4));
+  const legalFrom=selected?game.legal_moves.filter(m=>m.startsWith(selected)).map(m=>m.slice(2,4)):[];
   const lastFrom=game.last_move?.slice(0,2),lastTo=game.last_move?.slice(2,4);
   boardEl.innerHTML="";
   for(let rank=8;rank>=1;rank--){
@@ -133,6 +133,15 @@ document.getElementById("pgn-file").addEventListener("change",async event=>{
   try{const response=await fetch("/api/data/import-pgn",{method:"POST",body:data});const result=await response.json();if(!response.ok)throw new Error(result.detail||"Upload failed");document.getElementById("task-message").textContent="Imported "+result.games+" games and "+result.positions+" positions.";}
   catch(error){document.getElementById("task-message").textContent=error.message;}
   event.target.value="";
+});
+document.getElementById("stockfish-evaluate").addEventListener("click",async()=>{
+  const message=document.getElementById("last-move");
+  try{
+    if(!game)throw new Error("Start a game first.");
+    const result=await api("/api/stockfish/evaluate",{method:"POST",body:JSON.stringify({fen:game.fen})});
+    const score=result.score_cp_from_side_to_move;
+    message.textContent="Stockfish: "+(score>0?"+":"")+score+" cp · side to move";
+  }catch(error){message.textContent=error.message;}
 });
 document.getElementById("copy-pgn").addEventListener("click",async()=>{
   try{const data=await api("/api/game");await navigator.clipboard.writeText(data.pgn);document.getElementById("last-move").textContent="PGN copied";}
