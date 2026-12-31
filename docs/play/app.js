@@ -13,6 +13,7 @@ const engineStateEl = document.getElementById("engine-state");
 const loadUrlButton = document.getElementById("load-url");
 const fileInput = document.getElementById("model-file");
 const newGameButton = document.getElementById("new-game");
+const ort = window.ort;
 
 let game = new Chess();
 let selected = null;
@@ -256,7 +257,15 @@ async function installModel(source, label) {
   try {
     const session = await ort.InferenceSession.create(source, {executionProviders:["wasm"]});
     if (!session.inputNames.length || !session.outputNames.includes("policy_logits") || !session.outputNames.includes("value")) {
+      await session.release();
       throw new Error("This ONNX file does not have the RLChess model outputs.");
+    }
+    const probe = new ort.Tensor("float32", new Float32Array(19 * 64), [1, 19, 8, 8]);
+    const probeResult = await session.run({[session.inputNames[0]]: probe});
+    if (probeResult.policy_logits.data.length !== 20480 || !probeResult.value.data.length ||
+        !Number.isFinite(Number(probeResult.value.data[0]))) {
+      await session.release();
+      throw new Error("Model shape mismatch. Export it with scripts/export_onnx.py from this RLChess version.");
     }
     modelSession = session;
     modelLabel = label;
